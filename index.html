@@ -5,6 +5,15 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="referrer" content="strict-origin-when-cross-origin">
   <title>🏫 스마트 학급경영</title>
+  <!-- 홈 화면에 추가(앱처럼 설치) -->
+  <link rel="manifest" href="manifest.webmanifest">
+  <meta name="theme-color" content="#6f8fb0">
+  <link rel="icon" type="image/svg+xml" href="icons/icon.svg">
+  <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="학급 다이어리">
   <!-- 파이어베이스 버전: 아래 파일들은 index.html 과 같은 위치에 있어야 합니다 -->
   <script src="config.js"></script>
   <script src="hk-core.js"></script>
@@ -13,6 +22,7 @@
   <script src="hk-ui.js"></script>
   <script src="hk-extract.js"></script>
   <script type="module" src="hk-firebase.js"></script>
+  <script src="hk-install.js"></script>
   <link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard/dist/web/static/pretendard.css" />
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -93,6 +103,10 @@
     .diary-tab.active .dt-num { background: rgba(255,255,255,.28); color: #fff; }
 
     .theme-btn-wrap { position: absolute; top: 14px; right: 16px; z-index: 100; }
+    .btn-theme.btn-install { background: var(--mint); color: #2f7a63; margin-right: 6px; }
+    .install-steps { margin: 14px 0 0; padding-left: 22px; line-height: 1.9; color: var(--ink); }
+    .install-steps b { color: var(--main-dark); }
+    .install-icon { display: block; width: 88px; height: 88px; margin: 6px auto 4px; border-radius: 20px; box-shadow: var(--shadow); }
     .btn-theme { padding: 8px 15px; border-radius: 999px; border: 2px solid #fff; background: var(--butter); color: #8a6a1c; font-weight: 700; cursor: pointer; box-shadow: var(--shadow); transition: .2s; font-size: .9em; }
     .btn-theme:hover { transform: translateY(-2px) rotate(2deg); }
 
@@ -732,6 +746,7 @@
 
   <!-- 테마 설정 -->
   <div class="theme-btn-wrap">
+    <button id="btnInstallApp" class="btn-theme btn-install" onclick="hkInstallApp()" style="display:none;">📲 홈 화면에 추가</button>
     <button class="btn-theme" onclick="openThemeModal()">🎨 환경 설정</button>
   </div>
 
@@ -1598,6 +1613,15 @@
   </div>
 
   <!-- 모달창: 새예산 -->
+  <div id="installModal" class="modal" onclick="if (event.target === this) this.style.display='none'">
+    <div class="modal-content" style="max-width: 420px; padding: 25px;">
+      <h3 style="margin-top:0; border-bottom: 2px solid #f1f5f9; padding-bottom: 10px;">📲 홈 화면에 추가하기</h3>
+      <img class="install-icon" src="icons/icon-192.png" alt="">
+      <div id="installSteps"></div>
+      <div class="modal-actions" style="margin-top:20px; border:none; padding:0;"><button class="btn-apply" onclick="document.getElementById('installModal').style.display='none'">알겠어요</button></div>
+    </div>
+  </div>
+
   <div id="newBudgetModal" class="modal">
     <div class="modal-content" style="max-width: 400px; padding: 25px;">
       <h3 style="margin-top:0; color:#1e293b; border-bottom: 2px solid #f1f5f9; padding-bottom: 10px;">💰 새 예산 만들기</h3>

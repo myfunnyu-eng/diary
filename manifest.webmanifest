@@ -1,0 +1,18 @@
+{
+  "name": "스마트 학급경영 · 우리반 다이어리",
+  "short_name": "학급 다이어리",
+  "description": "시간표·진도·알림장·출결·예산을 한 곳에서 관리하는 교사용 다이어리",
+  "lang": "ko",
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#e8eef4",
+  "theme_color": "#6f8fb0",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
