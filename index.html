@@ -23,6 +23,7 @@
   <script src="hk-extract.js"></script>
   <script type="module" src="hk-firebase.js"></script>
   <script src="hk-install.js"></script>
+  <script src="hk-budget-export.js"></script>
   <link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard/dist/web/static/pretendard.css" />
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -324,6 +325,10 @@
     .budget-table td { padding: 11px; border-bottom: 2px dotted var(--line); text-align: center; color: var(--ink); }
     .budget-table tbody tr:hover { background: #f1f6fa; }
     /* 예산 장부: 구글 시트 같은 표 */
+    .bg-tools { display: flex; justify-content: flex-end; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; }
+    .bg-exp { border: 2px solid #fff; border-radius: 14px; padding: 8px 14px; font-weight: 700; font-size: 0.95em; cursor: pointer; box-shadow: var(--shadow); color: #1e293b; }
+    .bg-exp-xls { background: #c9ecd9; } .bg-exp-pdf { background: #f9d3dc; }
+    .bg-exp:hover { filter: brightness(0.96); transform: translateY(-1px); }
     .bg-help { font-size: 0.88em; color: var(--ink-soft); background: #f3f7fb; border: 2px dashed var(--line); border-radius: 14px; padding: 10px 14px; margin-bottom: 12px; line-height: 1.6; }
     .bg-save { margin-left: 6px; font-weight: 700; }
     .bg-wrap { overflow-x: auto; background: #fff; border-radius: 14px; border: 1px solid #d7dee6; box-shadow: var(--shadow); }
@@ -1145,6 +1150,10 @@
         <div class="budget-card"><h4>🟢 남은 잔액</h4><div id="bRemainAmt" class="amt remain">₩0</div></div>
       </div>
       
+      <div class="bg-tools">
+        <button type="button" class="bg-exp bg-exp-xls" onclick="bgExportExcel()">📊 엑셀로 내보내기</button>
+        <button type="button" class="bg-exp bg-exp-pdf" onclick="bgExportPdf()">📄 PDF로 내보내기</button>
+      </div>
       <div class="bg-help">💡 엑셀·구글 시트처럼 칸을 눌러 바로 입력하세요. <b>Tab</b> 다음 칸 · <b>Shift+Tab</b> 앞 칸 · <b>Enter</b> 아래 칸 · <b>↑↓</b> 위아래 이동 · <b>Esc</b> 입력 취소 · 엑셀/시트에서 여러 칸 복사해 <b>붙여넣기</b> 가능 · 입력하면 <b>자동 저장</b>돼요. <span id="bgSaveState" class="bg-save"></span></div>
       <div class="bg-wrap">
         <table class="bg-grid" id="budgetGrid">
