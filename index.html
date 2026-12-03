@@ -309,6 +309,33 @@
     .budget-table th:first-child { border-radius: 14px 0 0 14px; } .budget-table th:last-child { border-radius: 0 14px 14px 0; }
     .budget-table td { padding: 11px; border-bottom: 2px dotted var(--line); text-align: center; color: var(--ink); }
     .budget-table tbody tr:hover { background: #f1f6fa; }
+    /* 예산 장부: 구글 시트 같은 표 */
+    .bg-help { font-size: 0.88em; color: var(--ink-soft); background: #f3f7fb; border: 2px dashed var(--line); border-radius: 14px; padding: 10px 14px; margin-bottom: 12px; line-height: 1.6; }
+    .bg-save { margin-left: 6px; font-weight: 700; }
+    .bg-wrap { overflow-x: auto; background: #fff; border-radius: 14px; border: 1px solid #d7dee6; box-shadow: var(--shadow); }
+    .bg-grid { border-collapse: collapse; width: 100%; min-width: 980px; table-layout: fixed; font-size: 0.95em; }
+    .bg-grid th { position: sticky; top: 0; z-index: 1; background: #eef2f6; color: #475569; font-weight: 700; padding: 8px 4px; border: 1px solid #d7dee6; white-space: nowrap; text-align: center; }
+    .bg-grid td { border: 1px solid #e2e8f0; padding: 0; height: 34px; color: var(--ink); background: #fff; }
+    .bg-grid .bg-no, .bg-grid td.bg-no { width: 48px; text-align: center; background: #f6f8fa; color: #64748b; font-weight: 600; }
+    .bg-grid .bg-del-h { width: 34px; }
+    .bg-grid input { width: 100%; height: 34px; box-sizing: border-box; border: 0; outline: none; background: transparent; padding: 0 8px; font: inherit; color: inherit; margin: 0; border-radius: 0; box-shadow: none; }
+    .bg-grid td:focus-within { outline: 2px solid #1a73e8; outline-offset: -2px; background: #f8fbff; }
+    .bg-grid tr.bg-active td.bg-no { background: #d3e3fd; color: #1a3e78; }
+    .bg-grid input.bg-num, .bg-grid td.bg-num { text-align: right; }
+    .bg-grid td.bg-calc { text-align: right; padding: 0 8px; background: #f6f8fa; font-weight: 700; color: #10b981; }
+    .bg-grid td.bg-calc.neg { color: #ef4444; }
+    .bg-grid input.bg-sum { color: #d1566e; font-weight: 700; }
+    .bg-grid .bg-link { display: flex; align-items: center; }
+    .bg-grid .bg-link a { flex: none; padding: 0 6px; text-decoration: none; font-size: 0.95em; }
+    .bg-grid tr.bg-blank td:not(.bg-no) { background: #fcfdfe; }
+    .bg-grid tr.bg-blank input::placeholder { color: #b6c2cf; }
+    .bg-grid .bg-x { border: 0; background: transparent; color: #cbd5e1; cursor: pointer; width: 100%; height: 34px; font-size: 0.95em; }
+    .bg-grid tr:hover .bg-x { color: #ef4444; }
+    .bg-grid tfoot td { background: #eef2f6; font-weight: 800; padding: 0 8px; height: 36px; }
+    .bg-grid .bg-foot-label { text-align: right; color: #475569; }
+    .bg-grid .bg-foot { color: #d1566e; text-align: right; }
+    .bg-grid .bg-foot.bg-remain { color: #10b981; }
+    .bg-grid .bg-foot.bg-remain.neg { color: #ef4444; }
 
     /* --- 출결 --- */
     .btn-doc-status { border: none; padding: 6px 12px; border-radius: 999px; font-weight: 700; cursor: pointer; transition: .2s; }
@@ -1103,26 +1130,16 @@
         <div class="budget-card"><h4>🟢 남은 잔액</h4><div id="bRemainAmt" class="amt remain">₩0</div></div>
       </div>
       
-      <div class="budget-form">
-        <input type="hidden" id="bEditId">
-        <input type="date" id="bDate">
-        <input type="text" id="bCategory" placeholder="분류 (예: 보상)">
-        <input type="text" id="bItem" placeholder="사용내역 (예: 마이쮸)" style="grid-column: span 2;">
-        <input type="text" id="bVendor" placeholder="구입처">
-        <input type="number" id="bQty" placeholder="수량" oninput="calcBudgetSum()" min="1">
-        <input type="number" id="bPrice" placeholder="단가(원)" oninput="calcBudgetSum()" min="0">
-        <input type="text" id="bSum" placeholder="금액(원)" readonly style="background:#f1f5f9; font-weight:bold;">
-        <input type="text" id="bLink" placeholder="링크(URL)" style="grid-column: span 2;">
-        <button id="btn-budget-add" class="btn-add-rec" style="background:#10b981;" onclick="addOrEditBudgetEntry()">항목 추가</button>
-        <button id="btn-budget-cancel" class="btn-add-rec" style="background:#64748b; display:none;" onclick="cancelBudgetEdit()">수정 취소</button>
-      </div>
-      
-      <div class="table-container" style="padding:10px;">
-        <table class="budget-table">
+      <div class="bg-help">💡 엑셀·구글 시트처럼 칸을 눌러 바로 입력하세요. <b>Tab</b> 다음 칸 · <b>Shift+Tab</b> 앞 칸 · <b>Enter</b> 아래 칸 · <b>↑↓</b> 위아래 이동 · <b>Esc</b> 입력 취소 · 엑셀/시트에서 여러 칸 복사해 <b>붙여넣기</b> 가능 · 입력하면 <b>자동 저장</b>돼요. <span id="bgSaveState" class="bg-save"></span></div>
+      <div class="bg-wrap">
+        <table class="bg-grid" id="budgetGrid">
           <thead>
-            <tr><th style="width:40px;">연번</th><th style="width:90px;">사용일자</th><th style="width:80px;">분류</th><th>사용내역</th><th style="width:100px;">구입처</th><th style="width:50px;">수량</th><th style="width:80px;">단가</th><th style="width:90px;">금액</th><th style="width:90px;">잔액</th><th style="width:50px;">링크</th><th style="width:40px;">수정</th><th style="width:40px;">삭제</th></tr>
+            <tr><th class="bg-no">연번</th><th style="width:100px;">사용일자</th><th style="width:84px;">분류</th><th>사용내역</th><th style="width:104px;">구입처</th><th style="width:54px;">수량</th><th style="width:88px;">단가</th><th style="width:96px;">금액</th><th style="width:96px;">잔액</th><th style="width:120px;">링크</th><th class="bg-del-h"></th></tr>
           </thead>
           <tbody id="budgetTableBody"></tbody>
+          <tfoot>
+            <tr><td colspan="7" class="bg-foot-label">합계</td><td id="bgFootSum" class="bg-num bg-foot"></td><td id="bgFootRemain" class="bg-num bg-foot bg-remain"></td><td colspan="2"></td></tr>
+          </tfoot>
         </table>
       </div>
     </div>
@@ -3542,15 +3559,237 @@
     function openBudgetModal() { document.getElementById('newBudgetName').value = ''; document.getElementById('newBudgetTotal').value = ''; document.getElementById('newBudgetModal').style.display = 'flex'; document.getElementById('newBudgetName').focus(); }
     function closeBudgetModal() { document.getElementById('newBudgetModal').style.display = 'none'; }
     function submitNewBudget() { let name = document.getElementById('newBudgetName').value.trim(); let total = parseInt(document.getElementById('newBudgetTotal').value); if (!name || isNaN(total)) { alert("예산명과 총 지급액을 정확히 입력해주세요."); return; } if (cacheData.budgetData && cacheData.budgetData[name]) { alert("이미 존재하는 예산 이름입니다."); return; } let btn = document.querySelector('#newBudgetModal .btn-apply'); btn.innerText = "생성 중...⏳"; btn.disabled = true; google.script.run.withSuccessHandler(newData => { cacheData.budgetData = newData; closeBudgetModal(); btn.innerText = "생성하기"; btn.disabled = false; let selector = document.getElementById('budgetSelector'); let opt = document.createElement('option'); opt.value = name; opt.text = name; selector.appendChild(opt); selector.value = name; renderSelectedBudget(); showStatus("✅ 새 예산이 생성되었습니다.", "green"); }).saveNewBudget(name, total); }
-    function renderSelectedBudget() { let bName = document.getElementById('budgetSelector').value; if (!bName) { document.getElementById('budgetEmptyMsg').style.display = 'block'; document.getElementById('budgetMainContent').style.display = 'none'; document.getElementById('btnDeleteBudget').style.display = 'none'; return; } document.getElementById('budgetEmptyMsg').style.display = 'none'; document.getElementById('budgetMainContent').style.display = 'block'; document.getElementById('btnDeleteBudget').style.display = 'inline-block'; cancelBudgetEdit(); let budget = cacheData.budgetData[bName]; let remain = budget.total - budget.used; document.getElementById('bTotalAmt').innerText = '₩' + budget.total.toLocaleString('ko-KR'); document.getElementById('bUsedAmt').innerText = '₩' + budget.used.toLocaleString('ko-KR'); document.getElementById('bRemainAmt').innerText = '₩' + remain.toLocaleString('ko-KR'); let todayStr = getTodayStr(); document.getElementById('bDate').value = todayStr; document.getElementById('bCategory').value = ''; document.getElementById('bItem').value = ''; document.getElementById('bVendor').value = ''; document.getElementById('bQty').value = ''; document.getElementById('bPrice').value = ''; document.getElementById('bSum').value = ''; document.getElementById('bLink').value = ''; let tbody = document.getElementById('budgetTableBody'); tbody.innerHTML = ''; if (budget.entries.length === 0) { tbody.innerHTML = '<tr><td colspan="12" style="color:#94a3b8; padding:20px;">등록된 내역이 없습니다. 새로운 지출을 추가해 보세요!</td></tr>'; return; } let sortedEntries = budget.entries.sort((a, b) => new Date(a.date) - new Date(b.date)); let runningBalance = budget.total; let html = ''; sortedEntries.forEach((entry, idx) => { let sumNum = Number(entry.sum); runningBalance -= sumNum; let linkHtml = entry.link ? `<a href="${escapeHtml(entry.link.startsWith('http') ? entry.link : 'http://'+entry.link)}" target="_blank" rel="noopener" style="color:#3b82f6; text-decoration:none; font-weight:bold;">링크</a>` : ''; html += `<tr id="budget_tr_${entry.id}"><td>${idx + 1}</td><td>${entry.date}</td><td>${escapeHtml(entry.category)}</td><td style="text-align:left; font-weight:bold;">${escapeHtml(entry.item)}</td><td>${escapeHtml(entry.vendor)}</td><td>${entry.qty}</td><td>₩${Number(entry.price).toLocaleString('ko-KR')}</td><td style="color:#ef4444; font-weight:bold;">₩${sumNum.toLocaleString('ko-KR')}</td><td style="color:#10b981; font-weight:bold;">₩${runningBalance.toLocaleString('ko-KR')}</td><td>${linkHtml}</td><td><button class="btn-settings" style="padding:4px 8px; font-size:0.9em; border:none; background:transparent;" onclick="editBudgetEntryUi('${entry.id}')">✏️</button></td><td><button class="btn-del-rec" onclick="deleteBudgetEntry('${entry.id}')">✖</button></td></tr>`; }); tbody.innerHTML = html; }
-    function calcBudgetSum() { let qty = parseInt(document.getElementById('bQty').value) || 0; let price = parseInt(document.getElementById('bPrice').value) || 0; let sumInput = document.getElementById('bSum'); if (qty > 0 && price >= 0) { sumInput.value = qty * price; } else { sumInput.value = ''; } }
-    
-    function addOrEditBudgetEntry() { let bName = document.getElementById('budgetSelector').value; if (!bName) return alert("예산을 먼저 선택해주세요."); let editId = document.getElementById('bEditId').value; let date = document.getElementById('bDate').value; let category = document.getElementById('bCategory').value.trim(); let item = document.getElementById('bItem').value.trim(); let vendor = document.getElementById('bVendor').value.trim(); let qty = document.getElementById('bQty').value; let price = document.getElementById('bPrice').value; let sum = document.getElementById('bSum').value; let link = document.getElementById('bLink').value.trim(); if (!date || !item || !sum) { alert("사용일자, 사용내역, 그리고 수량/단가(금액)를 입력해주세요!"); return; } let btn = document.getElementById('btn-budget-add'); btn.innerText = "저장 중..."; btn.disabled = true; let entry = { date: date, category: category, item: item, vendor: vendor, qty: qty, price: price, sum: sum, link: link }; let bTotal = cacheData.budgetData[bName].total; if (editId) { google.script.run.withSuccessHandler(newData => { cacheData.budgetData = newData; renderSelectedBudget(); btn.disabled = false; showStatus("✅ 지출 내역이 수정되었습니다.", "green"); }).editBudgetEntry(bName, editId, entry); } else { google.script.run.withSuccessHandler(newData => { cacheData.budgetData = newData; renderSelectedBudget(); btn.disabled = false; showStatus("✅ 지출 내역이 추가되었습니다.", "green"); }).addBudgetEntry(bName, bTotal, entry); } }
-    
-    function deleteBudgetEntry(id) { if(!confirm("이 지출 내역을 삭제하시겠습니까? (삭제 후 잔액은 자동 재계산됩니다)")) return; document.getElementById('budget_tr_' + id).style.opacity = '0.5'; showStatus("삭제 중...", "yellow"); google.script.run.withSuccessHandler(newData => { cacheData.budgetData = newData; renderSelectedBudget(); showStatus("🗑️ 삭제 완료", "green"); }).deleteBudgetEntry(id); }
+    /* ===== 예산 장부: 구글 시트처럼 칸에 바로 입력하는 표 ===== */
+    const BG_COLS = [
+      { k: 'date', ph: '날짜' }, { k: 'category', ph: '' }, { k: 'item', ph: '여기에 입력' }, { k: 'vendor', ph: '' },
+      { k: 'qty', num: true }, { k: 'price', num: true }, { k: 'sum', num: true }, { k: 'link', link: true }
+    ];
+    const BG_FIELDS = BG_COLS.map(c => c.k);
+    let bgState = { bName: '', rows: [], pending: 0, latest: null, failed: false };
+    let bgChain = Promise.resolve();
+
+    function bgCall(fn, ...args) {
+      return new Promise((resolve, reject) => { google.script.run.withSuccessHandler(resolve).withFailureHandler(reject)[fn](...args); });
+    }
+    function bgNum(v) { if (v === null || v === undefined) return ''; let s = String(v).replace(/[^\d.\-]/g, ''); if (s === '' || s === '-' || s === '.') return ''; let n = Number(s); return isNaN(n) ? '' : n; }
+    function bgFmt(v) { return v === '' || v === null || v === undefined || isNaN(Number(v)) ? '' : Number(v).toLocaleString('ko-KR'); }
+    function bgDate(v) {
+      let s = String(v || '').trim(); if (!s) return '';
+      let y = new Date().getFullYear(), m, d, t;
+      if ((t = s.match(/^(\d{4})\s*[.\-\/년]\s*(\d{1,2})\s*[.\-\/월]\s*(\d{1,2})\s*일?\.?$/))) { y = +t[1]; m = +t[2]; d = +t[3]; }
+      else if ((t = s.match(/^(\d{2})[.\-\/](\d{1,2})[.\-\/](\d{1,2})$/))) { y = 2000 + +t[1]; m = +t[2]; d = +t[3]; }
+      else if ((t = s.match(/^(\d{1,2})\s*[.\-\/월]\s*(\d{1,2})\s*일?\.?$/))) { m = +t[1]; d = +t[2]; }
+      else if ((t = s.match(/^(\d{4})(\d{2})(\d{2})$/))) { y = +t[1]; m = +t[2]; d = +t[3]; }
+      else if ((t = s.match(/^(\d{2})(\d{2})$/))) { m = +t[1]; d = +t[2]; }
+      else return s;
+      if (m < 1 || m > 12 || d < 1 || d > 31) return s;
+      return y + '-' + String(m).padStart(2, '0') + '-' + String(d).padStart(2, '0');
+    }
+    function bgIsEmpty(r) { return BG_FIELDS.every(k => r[k] === '' || r[k] === null || r[k] === undefined); }
+    function bgNewId() { return (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : 'b' + Date.now().toString(36) + Math.random().toString(36).slice(2, 10); }
+    function bgBlankRow() { let r = { id: null, saved: false }; BG_FIELDS.forEach(k => r[k] = ''); return r; }
+
+    function renderSelectedBudget() {
+      let bName = document.getElementById('budgetSelector').value;
+      if (!bName || !cacheData.budgetData || !cacheData.budgetData[bName]) { document.getElementById('budgetEmptyMsg').style.display = 'block'; document.getElementById('budgetMainContent').style.display = 'none'; document.getElementById('btnDeleteBudget').style.display = 'none'; return; }
+      document.getElementById('budgetEmptyMsg').style.display = 'none'; document.getElementById('budgetMainContent').style.display = 'block'; document.getElementById('btnDeleteBudget').style.display = 'inline-block';
+      let budget = cacheData.budgetData[bName];
+      if (bgState.pending > 0 && bgState.bName === bName && bgState.rows.length) { bgRenderRows(); return; }
+      // 날짜순(날짜 없는 줄은 맨 뒤)으로 한 번 정렬해서 보여주고, 입력하는 동안에는 줄 순서를 바꾸지 않음
+      let rows = budget.entries.map((e, i) => ({ id: e.id, saved: true, _i: i, date: e.date || '', category: e.category ?? '', item: e.item ?? '', vendor: e.vendor ?? '', qty: bgNum(e.qty), price: bgNum(e.price), sum: bgNum(e.sum), link: e.link ?? '' }));
+      rows.sort((a, b) => (a.date ? 0 : 1) - (b.date ? 0 : 1) || String(a.date).localeCompare(String(b.date)) || a._i - b._i);
+      rows.forEach(r => delete r._i);
+      rows.push(bgBlankRow());
+      bgState.bName = bName; bgState.rows = rows;
+      bgRenderRows();
+    }
+
+    function bgRowHtml(r, idx) {
+      let blank = !r.saved && bgIsEmpty(r);
+      let cell = (c, ci) => {
+        let v = r[c.k]; let shown = c.num ? bgFmt(v) : (v ?? '');
+        let cls = c.num ? 'bg-num' + (c.k === 'sum' ? ' bg-sum' : '') : '';
+        let ph = blank ? (c.ph || '') : '';
+        let input = `<input data-r="${idx}" data-c="${ci}" class="${cls}" value="${escapeHtml(String(shown))}" placeholder="${ph}" ${c.num ? 'inputmode="numeric"' : ''} autocomplete="off" spellcheck="false">`;
+        if (c.link) {
+          let href = v ? (String(v).startsWith('http') ? v : 'http://' + v) : '';
+          return `<td><div class="bg-link">${input}${href ? `<a href="${escapeHtml(href)}" target="_blank" rel="noopener" tabindex="-1" title="링크 열기">↗</a>` : ''}</div></td>`;
+        }
+        return `<td>${input}</td>`;
+      };
+      let pre = BG_COLS.slice(0, 7).map((c, i) => cell(c, i)).join('');
+      return `<tr class="${blank ? 'bg-blank' : ''}" data-r="${idx}"><td class="bg-no">${blank ? '' : idx + 1}</td>${pre}<td class="bg-calc" data-remain="${idx}"></td>${cell(BG_COLS[7], 7)}<td>${blank ? '' : `<button class="bg-x" tabindex="-1" title="이 줄 삭제" onclick="bgDeleteRow(${idx})">✖</button>`}</td></tr>`;
+    }
+    function bgRenderRows(focus) {
+      let tbody = document.getElementById('budgetTableBody');
+      tbody.innerHTML = bgState.rows.map(bgRowHtml).join('');
+      bgRecalc();
+      if (focus) bgFocus(focus.r, focus.c);
+    }
+    function bgRecalc() {
+      let budget = cacheData.budgetData && cacheData.budgetData[bgState.bName]; if (!budget) return;
+      let total = Number(budget.total) || 0, used = 0;
+      bgState.rows.forEach((r, i) => {
+        used += Number(r.sum) || 0;
+        let td = document.querySelector(`#budgetTableBody td[data-remain="${i}"]`);
+        if (td) { let blank = !r.saved && bgIsEmpty(r); td.textContent = blank ? '' : bgFmt(total - used); td.classList.toggle('neg', total - used < 0); }
+      });
+      document.getElementById('bTotalAmt').innerText = '₩' + total.toLocaleString('ko-KR');
+      document.getElementById('bUsedAmt').innerText = '₩' + used.toLocaleString('ko-KR');
+      document.getElementById('bRemainAmt').innerText = '₩' + (total - used).toLocaleString('ko-KR');
+      document.getElementById('bgFootSum').textContent = bgFmt(used);
+      let fr = document.getElementById('bgFootRemain'); fr.textContent = bgFmt(total - used); fr.classList.toggle('neg', total - used < 0);
+    }
+    function bgFocus(r, c) {
+      let el = document.querySelector(`#budgetTableBody input[data-r="${r}"][data-c="${c}"]`);
+      if (el) { el.focus(); el.select(); }
+    }
+    function bgSetSaveState(text, color) { let el = document.getElementById('bgSaveState'); if (el) { el.textContent = text; el.style.color = color || ''; } }
+
+    // 한 줄을 저장 줄에 올림 (차례대로 저장해서 '추가' 전에 '수정'이 먼저 가는 일이 없게 함)
+    function bgQueueSave(r) {
+      let bName = bgState.bName, budget = cacheData.budgetData[bName]; if (!budget) return;
+      let entry = { date: r.date, category: r.category, item: r.item, vendor: r.vendor, qty: r.qty, price: r.price, sum: r.sum, link: r.link };
+      let job;
+      if (bgIsEmpty(r)) {
+        if (!r.saved) return;
+        r.saved = false; let id = r.id; job = () => bgCall('deleteBudgetEntry', id);
+      } else if (r.saved) { let id = r.id; job = () => bgCall('editBudgetEntry', bName, id, entry); }
+      else { if (!r.id) r.id = bgNewId(); r.saved = true; let id = r.id; job = () => bgCall('addBudgetEntry', bName, budget.total, Object.assign({ id: id }, entry)); }
+      bgRun(job);
+    }
+    function bgRun(job) {
+      bgState.pending++; bgSetSaveState('저장 중…', '#b7791f');
+      bgChain = bgChain.then(job).then(data => { bgState.latest = data; }, err => { bgState.failed = true; console.error(err); })
+        .then(() => {
+          bgState.pending--;
+          if (bgState.pending > 0) return;
+          if (bgState.failed) { bgState.failed = false; bgSetSaveState('⚠ 저장하지 못한 칸이 있어요. 새로고침 후 확인해 주세요.', '#ef4444'); showStatus('⚠ 예산 저장 실패', 'red'); return; }
+          if (bgState.latest) cacheData.budgetData = bgState.latest;
+          bgSetSaveState('✅ 저장됨', '#10b981');
+        });
+    }
+
+    // 칸 하나에 값을 넣음. 수량·단가가 모두 있으면 금액을 자동 계산
+    function bgApply(ri, ci, raw) {
+      let r = bgState.rows[ri], c = BG_COLS[ci];
+      let v = c.num ? bgNum(raw) : (c.k === 'date' ? bgDate(raw) : String(raw ?? '').trim());
+      let changed = r[c.k] !== v; r[c.k] = v;
+      if ((c.k === 'qty' || c.k === 'price') && r.qty !== '' && r.price !== '') { let s = Number(r.qty) * Number(r.price); if (r.sum !== s) { r.sum = s; changed = true; } }
+      return changed;
+    }
+    function bgCommitRow(ri) {
+      let r = bgState.rows[ri];
+      let wasBlank = !r.saved;
+      if (wasBlank && !bgIsEmpty(r) && !r.date) r.date = getTodayStr();
+      if (r.sum === '' && r.qty !== '' && r.price !== '') r.sum = Number(r.qty) * Number(r.price);
+      bgQueueSave(r);
+      // 마지막 빈 줄에 입력하면 아래에 새 빈 줄을 하나 더 만듦
+      let last = bgState.rows[bgState.rows.length - 1];
+      if (!bgIsEmpty(last) || last.saved) bgState.rows.push(bgBlankRow());
+    }
+    // 줄을 다시 그리지 않고 제자리에서 값만 바꿈 (Tab 으로 옮겨 간 칸의 커서가 사라지지 않게)
+    function bgUpdateRowDom(ri) {
+      let tr = document.querySelector(`#budgetTableBody tr[data-r="${ri}"]`), r = bgState.rows[ri]; if (!tr || !r) return;
+      let blank = !r.saved && bgIsEmpty(r);
+      tr.classList.toggle('bg-blank', blank);
+      tr.querySelector('td.bg-no').textContent = blank ? '' : ri + 1;
+      tr.querySelectorAll('input').forEach(inp => {
+        let c = BG_COLS[+inp.dataset.c];
+        inp.placeholder = blank ? (c.ph || '') : '';
+        if (inp !== document.activeElement) inp.value = c.num ? bgFmt(r[c.k]) : (r[c.k] ?? '');
+      });
+      let box = tr.querySelector('.bg-link'), a = box.querySelector('a'), v = r.link;
+      if (v) {
+        if (!a) { a = document.createElement('a'); a.target = '_blank'; a.rel = 'noopener'; a.tabIndex = -1; a.title = '링크 열기'; a.textContent = '↗'; box.appendChild(a); }
+        a.href = String(v).startsWith('http') ? v : 'http://' + v;
+      } else if (a) a.remove();
+      let del = tr.lastElementChild;
+      if (blank) del.innerHTML = '';
+      else if (!del.querySelector('.bg-x')) del.innerHTML = `<button class="bg-x" tabindex="-1" title="이 줄 삭제" onclick="bgDeleteRow(${ri})">✖</button>`;
+    }
+    function bgSyncRows() {
+      let tbody = document.getElementById('budgetTableBody');
+      let have = tbody.querySelectorAll('tr[data-r]').length;
+      for (let i = have; i < bgState.rows.length; i++) { let tmp = document.createElement('tbody'); tmp.innerHTML = bgRowHtml(bgState.rows[i], i); tbody.appendChild(tmp.firstElementChild); }
+    }
+
+    function bgDeleteRow(ri) {
+      let r = bgState.rows[ri]; if (!r) return;
+      let label = r.item ? `[${r.item}] ` : '';
+      if (!confirm(`${label}이 줄을 삭제할까요? (잔액은 자동으로 다시 계산돼요)`)) return;
+      if (r.saved) { let id = r.id; r.saved = false; bgRun(() => bgCall('deleteBudgetEntry', id)); }
+      bgState.rows.splice(ri, 1);
+      if (!bgState.rows.length || !bgIsEmpty(bgState.rows[bgState.rows.length - 1])) bgState.rows.push(bgBlankRow());
+      bgRenderRows();
+    }
+
+    (function bgInitEvents() {
+      let tbody = document.getElementById('budgetTableBody'); if (!tbody) return;
+      let orig = null;
+      tbody.addEventListener('focusin', e => {
+        let el = e.target; if (el.tagName !== 'INPUT') return;
+        orig = el.value;
+        let r = bgState.rows[+el.dataset.r], c = BG_COLS[+el.dataset.c];
+        if (c.num && r) el.value = r[c.k] === '' ? '' : String(r[c.k]); // 입력할 때는 쉼표 없이
+        el.select();
+        tbody.querySelectorAll('tr.bg-active').forEach(t => t.classList.remove('bg-active'));
+        el.closest('tr').classList.add('bg-active');
+      });
+      tbody.addEventListener('focusout', e => {
+        let el = e.target; if (el.tagName !== 'INPUT') return;
+        let ri = +el.dataset.r, ci = +el.dataset.c; if (!bgState.rows[ri]) return;
+        el.closest('tr').classList.remove('bg-active');
+        let changed = bgApply(ri, ci, el.value);
+        if (changed) { bgCommitRow(ri); bgSyncRows(); bgUpdateRowDom(ri); bgRecalc(); }
+        else bgUpdateRowDom(ri); // 바뀐 게 없으면 미리보기(금액 등)를 원래 값으로 되돌림
+      });
+      tbody.addEventListener('input', e => {
+        let el = e.target; if (el.tagName !== 'INPUT') return;
+        let ri = +el.dataset.r, c = BG_COLS[+el.dataset.c];
+        if (c.k !== 'qty' && c.k !== 'price') return;
+        // 수량·단가를 치는 동안 금액 칸을 미리 보여줌
+        let tr = el.closest('tr'), q = c.k === 'qty' ? bgNum(el.value) : bgState.rows[ri].qty, p = c.k === 'price' ? bgNum(el.value) : bgState.rows[ri].price;
+        if (q !== '' && p !== '') { let s = tr.querySelector('input[data-c="6"]'); if (s) s.value = bgFmt(q * p); }
+      });
+      let bgMove = (el, dr) => {
+        let ri = +el.dataset.r, ci = +el.dataset.c;
+        el.blur();
+        setTimeout(() => bgFocus(Math.max(0, Math.min(ri + dr, bgState.rows.length - 1)), ci), 0);
+      };
+      tbody.addEventListener('keydown', e => {
+        let el = e.target; if (el.tagName !== 'INPUT') return;
+        // 한글 입력 중 Enter 는 글자 완성에 쓰이므로, 손을 뗄 때(keyup) 아래 칸으로 이동
+        if (e.isComposing || e.keyCode === 229) { if (e.key === 'Enter') el._bgEnter = e.shiftKey ? -1 : 1; return; }
+        if (e.key === 'Enter') { e.preventDefault(); bgMove(el, e.shiftKey ? -1 : 1); }
+        else if (e.key === 'ArrowDown') { e.preventDefault(); bgMove(el, 1); }
+        else if (e.key === 'ArrowUp') { e.preventDefault(); bgMove(el, -1); }
+        else if (e.key === 'Escape') { e.preventDefault(); el.value = orig ?? ''; el.blur(); }
+      });
+      tbody.addEventListener('keyup', e => {
+        let el = e.target; if (el.tagName !== 'INPUT' || !el._bgEnter) return;
+        let dr = el._bgEnter; el._bgEnter = 0;
+        if (e.key === 'Enter') bgMove(el, dr);
+      });
+      // 엑셀·시트에서 여러 칸을 복사해 붙여넣기
+      tbody.addEventListener('paste', e => {
+        let el = e.target; if (el.tagName !== 'INPUT') return;
+        let text = (e.clipboardData || window.clipboardData).getData('text');
+        if (!/[\t\n]/.test(text.replace(/\r?\n$/, ''))) return;
+        e.preventDefault();
+        let lines = text.replace(/\r/g, '').replace(/\n$/, '').split('\n').map(l => l.split('\t'));
+        let r0 = +el.dataset.r, c0 = +el.dataset.c, touched = new Set();
+        lines.forEach((cells, i) => {
+          let ri = r0 + i;
+          while (bgState.rows.length <= ri) bgState.rows.push(bgBlankRow());
+          cells.forEach((v, j) => { let ci = c0 + j; if (ci < BG_COLS.length) { bgApply(ri, ci, v.replace(/^"|"$/g, '')); touched.add(ri); } });
+        });
+        touched.forEach(ri => bgCommitRow(ri));
+        bgRenderRows({ r: r0, c: c0 });
+        showStatus(`📋 ${lines.length}줄 붙여넣기 완료`, 'green');
+      });
+    })();
     function deleteCurrentBudget() { let bName = document.getElementById('budgetSelector').value; if (!bName) return; if (!confirm(`⚠ 정말로 예산 [${bName}] 전체를 삭제하시겠습니까?\n모든 지출 내역이 함께 삭제되며 복구할 수 없습니다.`)) return; showStatus("예산 삭제 중...", "yellow"); google.script.run.withSuccessHandler(newData => { cacheData.budgetData = newData; let selector = document.getElementById('budgetSelector'); selector.innerHTML = '<option value="">- 예산을 선택하세요 -</option>'; for (let name in newData) { let opt = document.createElement('option'); opt.value = name; opt.text = name; selector.appendChild(opt); } renderSelectedBudget(); showStatus("🗑️ 예산이 완전히 삭제되었습니다.", "green"); }).deleteEntireBudget(bName); }
-    function editBudgetEntryUi(id) { let bName = document.getElementById('budgetSelector').value; let budget = cacheData.budgetData[bName]; let entry = budget.entries.find(e => e.id === id); if(!entry) return; document.getElementById('bEditId').value = entry.id; document.getElementById('bDate').value = entry.date; document.getElementById('bCategory').value = entry.category; document.getElementById('bItem').value = entry.item; document.getElementById('bVendor').value = entry.vendor; document.getElementById('bQty').value = entry.qty; document.getElementById('bPrice').value = entry.price; document.getElementById('bSum').value = entry.sum; document.getElementById('bLink').value = entry.link || ''; let btn = document.getElementById('btn-budget-add'); btn.innerText = "💾 수정 저장"; btn.style.background = "#3b82f6"; document.getElementById('btn-budget-cancel').style.display = "inline-block"; }
-    function cancelBudgetEdit() { document.getElementById('bEditId').value = ''; let todayStr = getTodayStr(); document.getElementById('bDate').value = todayStr; document.getElementById('bCategory').value = ''; document.getElementById('bItem').value = ''; document.getElementById('bVendor').value = ''; document.getElementById('bQty').value = ''; document.getElementById('bPrice').value = ''; document.getElementById('bSum').value = ''; document.getElementById('bLink').value = ''; let btn = document.getElementById('btn-budget-add'); btn.innerText = "항목 추가"; btn.style.background = "#10b981"; document.getElementById('btn-budget-cancel').style.display = "none"; }
 
     let warehouseLinks = [];
 

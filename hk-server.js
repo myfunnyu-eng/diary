@@ -1693,10 +1693,11 @@ function getBudgetData() {
     var qty = row[7], price = row[8], sum = row[9], link = row[10];
     if (bName) {
       if (!budgets[bName]) budgets[bName] = { total: bTotal, used: 0, entries: [] };
-      if (item) {
-        var dateStr = toDateStr(date) || String(date);
+      // 예산 첫 줄(총지급액만 있는 줄)을 빼고, 한 칸이라도 적힌 줄은 모두 내역으로 봄 (시트처럼 빈칸 허용)
+      if ([date, category, item, vendor, qty, price, sum, link].some(function (v) { return v !== '' && v !== null && v !== undefined; })) {
+        var dateStr = date ? (toDateStr(date) || String(date)) : '';
         var entryObj = { id: id, date: dateStr, category: category, item: item, vendor: vendor, qty: qty, price: price, sum: sum, link: link };
-        budgets[bName].used += Number(sum);
+        budgets[bName].used += Number(sum) || 0;
         budgets[bName].entries.push(entryObj);
       }
     }
@@ -1716,7 +1717,9 @@ function saveNewBudget(name, totalAmount) {
 function addBudgetEntry(bName, bTotal, entry) {
   return withLock_(function () {
     var sheet = initBudgetDB();
-    sheet.appendRow([Utilities.getUuid(), bName, bTotal, entry.date, entry.category, entry.item, entry.vendor, entry.qty, entry.price, entry.sum, entry.link]);
+    // 화면(시트형 표)에서 만든 ID가 있으면 그대로 써서, 저장 직후 이어서 고칠 수 있게 함
+    var newId = (entry && /^[\w-]{8,64}$/.test(String(entry.id || ''))) ? String(entry.id) : Utilities.getUuid();
+    sheet.appendRow([newId, bName, bTotal, entry.date, entry.category, entry.item, entry.vendor, entry.qty, entry.price, entry.sum, entry.link]);
     dropSheetCache_('예산장부_DB');
     return getBudgetData();
   }, ['예산장부_DB']);
