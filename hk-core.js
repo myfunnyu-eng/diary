@@ -389,7 +389,7 @@
         getEvents: function (start, end) {
           var list = []; try { list = JSON.parse(state.props.HOLIDAYS || '[]'); } catch (e) {}
           return list.filter(function (h) { return parse(h.e) > start && parse(h.s) < end; }).map(function (h) {
-            return { getTitle: function () { return h.t; }, getStartTime: function () { return parse(h.s); }, getEndTime: function () { return parse(h.e); }, isAllDayEvent: function () { return true; } };
+            return { getTitle: function () { return h.t; }, getDescription: function () { return h.d || ''; }, getStartTime: function () { return parse(h.s); }, getEndTime: function () { return parse(h.e); }, isAllDayEvent: function () { return true; } };
           });
         }
       };

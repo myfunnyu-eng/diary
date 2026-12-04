@@ -272,13 +272,14 @@ function isClosedTitle(title) {
 // 지정 기간의 공휴일 캘린더 + 학교행사 시트를 '한 번만' 읽어 두는 컨텍스트
 function buildHolidayContext(startDate, endDate) {
   var tz = Session.getScriptTimeZone();
-  var ctx = { tz: tz, holidays: {}, labels: {}, closed: {}, vacStarts: [], vacEnds: [] };
+  var ctx = { tz: tz, holidays: {}, labels: {}, realTitle: {}, closed: {}, vacStarts: [], vacEnds: [] };
 
   var calKey = CACHE_PREFIX + 'hol_' + Utilities.formatDate(startDate, tz, 'yyyyMMdd') + '_' + Utilities.formatDate(endDate, tz, 'yyyyMMdd');
   var cachedCal = cacheGetBig_(calKey);
   if (cachedCal) {
     ctx.holidays = cachedCal.holidays || {};
     ctx.labels = cachedCal.labels || {};
+    ctx.realTitle = cachedCal.realTitle || {};
   } else {
     try {
       var cal = CalendarApp.getCalendarById(HOLIDAY_CAL_ID);
@@ -288,7 +289,8 @@ function buildHolidayContext(startDate, endDate) {
         for (var e = 0; e < evts.length; e++) {
           var ev = evts[e];
           var title = ev.getTitle();
-          var real = isRealHoliday(title);
+          var real = isRealHoliday(title, ev.getDescription ? ev.getDescription() : '');
+          ctx.realTitle[title] = real;
           var startStr = Utilities.formatDate(ev.getStartTime(), calTz, 'yyyy-MM-dd');
           var endStr = ev.isAllDayEvent() ? Utilities.formatDate(ev.getEndTime(), calTz, 'yyyy-MM-dd') : startStr;
           var cur = parseYmd(startStr);
@@ -303,7 +305,7 @@ function buildHolidayContext(startDate, endDate) {
           } while (Utilities.formatDate(cur, tz, 'yyyy-MM-dd') < endStr && guard < 31);
         }
         CacheService.getScriptCache().put(calKey + '_m', '1|h', 21600);
-        CacheService.getScriptCache().put(calKey + '_h_0', JSON.stringify({ holidays: ctx.holidays, labels: ctx.labels }), 21600);
+        CacheService.getScriptCache().put(calKey + '_h_0', JSON.stringify({ holidays: ctx.holidays, labels: ctx.labels, realTitle: ctx.realTitle }), 21600);
       }
     } catch (err) {}
   }
@@ -835,9 +837,15 @@ function saveWeeklyData(weeklyData, options) {
   } catch (e) { return "에러: " + e.message; }
 }
 
-// 📌 10월 1일 등 가짜 공휴일 판별 방지 (살려낸 핵심 코드)
-function isRealHoliday(title) {
-  var falsePositives = ['국군의 날', '국군의날', '제헌절', '식목일', '근로자의 날', '어버이날', '스승의 날', '정월대보름', '정월 대보름', '단오', '한식', '유엔일', '소방의 날', '농업인의 날', '무역의 날', '납세자의 날', '여성의 날', '장애인의 날', '과학의 날', '법의 날', '환경의 날', '철도의 날', '경찰의 날', '국악의 날', '노인의 날', '독도의 날', '소상공인의 날', '4·19', '5·18', '6·10', '6·25', '학생독립운동', '시민의 날', '도민의 날'];
+// 📌 10월 1일·크리스마스 이브 등 '쉬지 않는 기념일'을 공휴일로 잘못 판별하지 않기
+// 구글 공휴일 캘린더는 일정 설명에 '공휴일' 또는 '기념일'을 적어 주므로 그것을 먼저 따르고,
+// 설명이 없으면 이름 목록으로 판별해요.
+function isRealHoliday(title, desc) {
+  title = String(title || '');
+  var kind = String(desc || '').split('\n')[0];
+  if (/기념일|observance/i.test(kind)) return false;
+  if (/공휴일|public holiday/i.test(kind)) return true;
+  var falsePositives = ['크리스마스 이브', '크리스마스이브', '성탄절 전야', '밸런타인', '발렌타인', '화이트데이', '만우절', '빼빼로', '할로윈', '핼러윈', '동지', '칠석', '국군의 날', '국군의날', '제헌절', '식목일', '근로자의 날', '어버이날', '스승의 날', '정월대보름', '정월 대보름', '단오', '한식', '유엔일', '소방의 날', '농업인의 날', '무역의 날', '납세자의 날', '여성의 날', '장애인의 날', '과학의 날', '법의 날', '환경의 날', '철도의 날', '경찰의 날', '국악의 날', '노인의 날', '독도의 날', '소상공인의 날', '4·19', '5·18', '6·10', '6·25', '학생독립운동', '시민의 날', '도민의 날'];
   for (var i = 0; i < falsePositives.length; i++) {
     if (title.indexOf(falsePositives[i]) !== -1) return false; 
   }
@@ -1340,7 +1348,7 @@ function getMonthlyData(year, month) {
     if (ds.indexOf(prefix) !== 0) continue;
     if (!result[ds]) result[ds] = { events: [], subjects: [] };
     ctx.labels[ds].forEach(function (title) {
-      result[ds].events.push({ display: "🚩 " + title, rawTitle: title, id: "", category: "", isHoliday: isRealHoliday(title) });
+      result[ds].events.push({ display: "🚩 " + title, rawTitle: title, id: "", category: "", isHoliday: (title in ctx.realTitle) ? ctx.realTitle[title] : isRealHoliday(title) });
     });
   }
 

@@ -127,7 +127,7 @@
       if (!opts.getToken()) return Promise.resolve(false);
       var now = new Date(), today = HK.util.fmtDate(now, '', 'yyyy-MM-dd');
       return rt.call('hkHolidayStamp', []).then(function (stamp) {
-        if (!force && stamp === today) return false;
+        if (!force && stamp === today + ' v2') return false; // v2: 공휴일/기념일 구분 정보 포함
         var y = now.getFullYear();
         function page(token, acc) {
           var url = CAL + '/calendars/' + enc(HOLIDAY) + '/events?singleEvents=true&maxResults=2500&timeMin=' + enc((y - 1) + '-01-01T00:00:00+09:00') + '&timeMax=' + enc((y + 2) + '-01-01T00:00:00+09:00') + (token ? '&pageToken=' + enc(token) : '');
@@ -136,11 +136,11 @@
         return page('', []).then(function (items) {
           var list = items.filter(function (e) { return e.start && e.summary; }).map(function (e) {
             var s = e.start.date || String(e.start.dateTime).slice(0, 10);
-            return { t: e.summary, s: s, e: (e.end && e.end.date) || nextDay(s) };
+            return { t: e.summary, s: s, e: (e.end && e.end.date) || nextDay(s), d: String(e.description || '').split('\n')[0].slice(0, 40) };
           }).sort(function (a, b) { return a.s < b.s ? -1 : a.s > b.s ? 1 : 0; });
           if (!list.length) return false;
           var first = !stamp;
-          return rt.call('hkSetHolidays', [JSON.stringify(list), today]).then(function () { return first ? 'first' : true; });
+          return rt.call('hkSetHolidays', [JSON.stringify(list), today + ' v2']).then(function () { return first ? 'first' : true; });
         });
       });
     }

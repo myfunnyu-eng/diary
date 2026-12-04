@@ -136,6 +136,22 @@
     .custom-input { flex-grow: 1; padding: 7px 10px; border: 2px solid var(--main); border-radius: 12px; font-size: .9em; outline: none; resize: vertical; min-height: 40px; line-height: 1.4; word-break: keep-all; box-sizing: border-box; width: 100%; }
     .btn-cancel-custom { background: var(--danger); color: #fff; border: none; border-radius: 50%; width: 28px; height: 28px; cursor: pointer; font-size: .8em; flex-shrink: 0; }
 
+    /* 주간일정: 칸 크기를 내용에 맞게 늘려 차시 내용을 모두 보이기 */
+    .pd-box { position: relative; margin-bottom: 8px; }
+    .pd-box.pd-hide { display: none; }
+    .pd-text { position: relative; min-height: 38px; box-sizing: border-box; padding: 8px 24px 8px 10px; border: 2px solid var(--line); border-radius: 12px; background: #fff; text-align: left; font-size: .92em; line-height: 1.4; white-space: pre-wrap; word-break: keep-all; overflow-wrap: anywhere; color: var(--ink); }
+    .pd-text::after { content: '▾'; position: absolute; right: 9px; top: 8px; color: #94a3b8; font-size: .9em; }
+    .pd-text.pd-ph { color: #94a3b8; }
+    .pd-box.pd-off .pd-text { background: #f8fafc; color: #a9b6c4; }
+    .pd-box.pd-off .pd-text::after { content: none; }
+    .pd-box:focus-within .pd-text { border-color: var(--main); box-shadow: 0 0 0 3px rgba(111,143,176,.18); }
+    .pd-box > select.period-drop { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+    .pd-box > select.period-drop:disabled { cursor: default; }
+    #timetable .subj-drop { white-space: normal; }
+    #timetable .custom-input { field-sizing: content; min-height: 40px; overflow: hidden; resize: none; }
+    @media print {
+      #timetable td:has(.print-text) > :not(.print-text) { display: none !important; }
+    }
     .action-buttons { display: flex; justify-content: center; gap: 20px; margin-top: 26px; }
     .btn-save { width: 230px; padding: 13px; background: linear-gradient(135deg, #7fa0c2, #5f82a6); color: #fff; border: 3px solid #fff; border-radius: 999px; font-size: 1.1em; font-weight: 700; cursor: pointer; box-shadow: var(--shadow); transition: .2s; }
     .btn-save:hover { transform: translateY(-3px) rotate(-1deg); }
@@ -1945,7 +1961,7 @@
       applyTheme();
       applyAlrimjangCollapseState();
       resetAlrimFields();
-      buildTableSkeleton(); buildSettingsSkeleton(); 
+      buildTableSkeleton(); wkFitCells(); buildSettingsSkeleton(); 
       showStatus("기본 데이터를 불러오는 중...", "yellow");
       
       google.script.run.withSuccessHandler(init => {
@@ -2051,6 +2067,44 @@
         }
         tbody.appendChild(tr);
       }
+    }
+
+    // 주간일정: 차시 선택 상자의 글이 잘리지 않도록, 고른 내용을 줄바꿈되는 글로 보여 주고
+    // (투명한 선택 상자를 그 위에 겹쳐서 누르면 그대로 목록이 열림) 직접 기록 칸은 글 길이만큼 늘어나게 함
+    function wkFitCells() {
+      const selVal = Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value');
+      const selIdx = Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'selectedIndex');
+      const taVal = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value');
+      const PH = ['', '- 차시 -', '- 선택 -', '로딩중', '- 공휴일 -'];
+      const grow = ta => { if (CSS.supports && CSS.supports('field-sizing', 'content')) return; if (!ta.offsetParent) return; ta.style.height = 'auto'; ta.style.height = (ta.scrollHeight + 4) + 'px'; };
+      document.querySelectorAll('#timetableBody select.period-drop').forEach(sel => {
+        const box = document.createElement('div'); box.className = 'pd-box';
+        const txt = document.createElement('div'); txt.className = 'pd-text'; txt.setAttribute('aria-hidden', 'true');
+        sel.parentNode.insertBefore(box, sel); box.appendChild(txt); box.appendChild(sel);
+        let queued = false;
+        const sync = () => {
+          queued = false;
+          box.classList.toggle('pd-hide', sel.style.display === 'none');
+          box.classList.toggle('pd-off', sel.disabled);
+          const opt = sel.options[selIdx.get.call(sel)];
+          let t = opt ? opt.text : '';
+          if (selVal.get.call(sel) === 'custom') t = '✍️ 직접 기록';
+          txt.textContent = t || '- 차시 -';
+          txt.classList.toggle('pd-ph', PH.includes(t) || selVal.get.call(sel) === '');
+        };
+        const later = () => { if (!queued) { queued = true; Promise.resolve().then(sync); } };
+        Object.defineProperty(sel, 'value', { configurable: true, get() { return selVal.get.call(this); }, set(v) { selVal.set.call(this, v); later(); } });
+        Object.defineProperty(sel, 'selectedIndex', { configurable: true, get() { return selIdx.get.call(this); }, set(v) { selIdx.set.call(this, v); later(); } });
+        sel.addEventListener('change', later);
+        new MutationObserver(later).observe(sel, { childList: true, subtree: true, attributes: true, attributeFilter: ['style', 'disabled'] });
+        sync();
+      });
+      document.querySelectorAll('#timetableBody textarea.custom-input').forEach(ta => {
+        Object.defineProperty(ta, 'value', { configurable: true, get() { return taVal.get.call(this); }, set(v) { taVal.set.call(this, v); requestAnimationFrame(() => grow(ta)); } });
+        ta.rows = 1;
+        ta.addEventListener('input', () => grow(ta));
+        new MutationObserver(() => requestAnimationFrame(() => grow(ta))).observe(ta.parentNode, { attributes: true, attributeFilter: ['style'] });
+      });
     }
 
     function buildSettingsSkeleton() {
