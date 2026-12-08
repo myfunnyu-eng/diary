@@ -1035,7 +1035,7 @@ function getDashboardData(targetDateStr) {
   var nextStr = Utilities.formatDate(nextSchoolDate, tz, "yyyy-MM-dd");
 
   var result = {
-    weekEvents: [], nextEvents: [],
+    weekEvents: [], nextEvents: [], nextGradeEvents: [],
     todaySchedule: [], tomorrowSchedule: [],
     todayOverride: false, tomorrowOverride: false,
     todayScheduleSource: 'none', tomorrowScheduleSource: 'none',
@@ -1073,7 +1073,11 @@ function getDashboardData(targetDateStr) {
         if (wAllIdx !== -1) miniEvents[wAllIdx].push(evText);
         var wIdx = weekDates.indexOf(rowDateStr);
         if (wIdx !== -1) result.weekEvents.push('[' + daysStrArr[wAllIdx] + '] ' + evText);
-        if (rowDateStr === nextStr) result.nextEvents.push(evText);
+        if (rowDateStr === nextStr) {
+          result.nextEvents.push(evText);
+          // 알림장 '다음 날 행사'에는 학년 행사만 (업무·학교·개인 제외)
+          if (String(category || '').trim() === '학년' && String(evTitle || '').trim()) result.nextGradeEvents.push(String(evTitle).trim());
+        }
       }
     }
   }

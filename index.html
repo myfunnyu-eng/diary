@@ -2630,8 +2630,11 @@
       guideParts.forEach(g => { text += `${listNum++}. 안내: ${g}\n`; });
       text += `${listNum++}. 즐거운 오후, 사랑합니다.^^\n`;
       students.forEach(st => { text += `# 해당학생 안내(${st})\n`; }); extraNotices.forEach(ex => { text += `# 기타안내(${ex})\n`; });
+      // 다음 등교일의 학년 행사만 (업무 등 제외) — 기타안내 아래, '오늘은...' 위
+      const nextDayWord = nextDayTitle.replace(/은$/, '');
+      (data.nextGradeEvents || []).forEach(e => { text += `# ${nextDayWord} 행사(${e})\n`; });
       text += `#\n#오늘은...\n`; if(data.todaySchedule.length === 0) text += "- 등록된 시간표가 없습니다.\n"; else data.todaySchedule.forEach(s => { text += `-${s.subject}: ${s.content || ''}\n`; });
-      text += `\n#${nextDayTitle}...\n`; if(data.nextEvents.length > 0) data.nextEvents.forEach(e => { text += `-[행사] ${e}\n`; }); if(data.tomorrowSchedule.length === 0) text += "- 등록된 시간표가 없습니다.\n"; else data.tomorrowSchedule.forEach(s => { text += `-${s.subject}: ${s.content || ''}\n`; }); return text;
+      text += `\n#${nextDayTitle}...\n`; if(data.tomorrowSchedule.length === 0) text += "- 등록된 시간표가 없습니다.\n"; else data.tomorrowSchedule.forEach(s => { text += `-${s.subject}: ${s.content || ''}\n`; }); return text;
     }
     
     function copyAlrimjang() {
