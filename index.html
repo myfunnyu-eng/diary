@@ -252,6 +252,18 @@
     .notice-cat-학생안내 { background: var(--mint); color: #2d735a; }
     .notice-cat-학년안내 { background: var(--sky); color: #36648b; }
     .notice-cat-학교안내 { background: var(--lilac); color: #5e4d9a; }
+    /* 환경 설정: 메뉴 순서 */
+    .tab-order-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 5px; max-height: 320px; overflow-y: auto; }
+    .tab-order-list li { display: flex; align-items: center; gap: 8px; padding: 5px 6px 5px 10px; border-radius: 12px; border: 2px solid transparent; font-weight: 700; font-size: .92em; cursor: grab; user-select: none; }
+    .tab-order-list li.dragging { opacity: .45; }
+    .tab-order-list li.drop-before { border-top-color: var(--main); }
+    .tab-order-list li.moved { box-shadow: 0 0 0 2px var(--main); }
+    .tab-order-list li[data-color="sky"] { background: #e3f1fa; color: #36648b; } .tab-order-list li[data-color="butter"] { background: #fff6d6; color: #876618; } .tab-order-list li[data-color="mint"] { background: #dcf4eb; color: #2d735a; }
+    .tab-order-list li[data-color="peach"] { background: #ffe6d9; color: #9c5633; } .tab-order-list li[data-color="pink"] { background: #fde2e8; color: #a74660; } .tab-order-list li[data-color="lilac"] { background: #ece7fa; color: #5e4d9a; } .tab-order-list li[data-color="timer"] { background: #e6f4ef; color: #23705a; }
+    .tab-order-list .to-num { width: 20px; text-align: center; color: #64748b; font-size: .85em; }
+    .tab-order-list .to-name { flex: 1; min-width: 0; }
+    .tab-order-list button { width: 34px; height: 30px; border: 1.5px solid var(--line); background: #fff; border-radius: 9px; cursor: pointer; color: var(--main-dark); font-size: .85em; }
+    .tab-order-list button:disabled { opacity: .3; cursor: default; }
     .btn-xs { border: 1.5px solid var(--line); background: #fff; color: var(--main-dark); border-radius: 999px; padding: 3px 9px; font-size: .78em; font-weight: 700; cursor: pointer; white-space: nowrap; }
     .btn-xs:hover { background: var(--main-soft); }
 
@@ -1631,6 +1643,14 @@
         </div>
         <input type="color" id="menuTitleColor" value="#54728f" style="width:100%; height:40px; margin-top:5px; border:1px solid #cbd5e1; border-radius:8px; cursor:pointer;">
       </div>
+      <div style="margin-bottom: 20px;">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+          <label style="font-weight:bold; color:#0f9f7a; margin:0;">📑 메뉴 순서</label>
+          <button type="button" class="btn-xs" onclick="tabOrderReset()">기본 순서로</button>
+        </div>
+        <p style="font-size:0.8em; color:#64748b; margin:0 0 8px;">▲▼ 버튼으로 오른쪽 메뉴의 순서를 바꾸세요. PC에서는 줄을 끌어서 옮겨도 돼요.</p>
+        <ol id="tabOrderList" class="tab-order-list"></ol>
+      </div>
       <div style="margin-bottom: 10px;">
         <label style="display:block; font-weight:bold; color:#8b5cf6; margin-bottom:10px;">🔑 AI 연동 설정</label>
         <label style="display:block; font-size:0.9em; color:#475569;">API 키 (Gemini 또는 OpenAI)</label>
@@ -1895,7 +1915,7 @@
     }
 
     /* ===== 사용자 설정 ===== */
-    const SETTING_KEYS = ['hk_subj_colors', 'hk_theme_color', 'hk_theme_bg', 'hk_menu_title_color', 'hk_warehouse_url', 'hk_warehouse_links', 'hk_api_key', 'hk_uni_headers', 'hk_ai_cols', 'hk_ai_headers', 'hk_timer_presets', 'hk_timer_groups', 'hk_timer_alarms', 'hk_timer_sound', 'hk_timer_cycle', 'hk_roster_cols'];
+    const SETTING_KEYS = ['hk_subj_colors', 'hk_theme_color', 'hk_theme_bg', 'hk_menu_title_color', 'hk_warehouse_url', 'hk_warehouse_links', 'hk_api_key', 'hk_uni_headers', 'hk_ai_cols', 'hk_ai_headers', 'hk_timer_presets', 'hk_timer_groups', 'hk_timer_alarms', 'hk_timer_sound', 'hk_timer_cycle', 'hk_roster_cols', 'hk_tab_order'];
     const DEFAULT_MENU_TITLE_COLOR = '#54728f';
     function lsGet(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
     function lsSet(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
@@ -2022,7 +2042,57 @@
       }).getPreloadBundle(weekDate);
     }
 
+
+    /* ===== 오른쪽 메뉴(색인 탭) 순서 ===== */
+    const TAB_DEFAULT_ORDER = ['daily', 'monthly', 'weekly', 'work', 'att', 'budget', 'warehouse', 'universal', 'aieval', 'timer', 'data'];
+    let tabOrderDraft = null;
+    function tabOrderNormalize(list) {
+      let out = (Array.isArray(list) ? list : []).filter((id, i, a) => TAB_DEFAULT_ORDER.includes(id) && a.indexOf(id) === i);
+      TAB_DEFAULT_ORDER.forEach(id => { if (!out.includes(id)) out.push(id); }); // 새로 생긴 메뉴는 맨 뒤에
+      return out;
+    }
+    function tabOrderSaved() { return tabOrderNormalize(String(getSetting('hk_tab_order', '') || '').split(',').map(x => x.trim()).filter(Boolean)); }
+    function applyTabOrder(order) {
+      let nav = document.querySelector('.diary-tabs'); if (!nav) return;
+      (order || tabOrderSaved()).forEach((id, i) => {
+        let b = document.getElementById('btn-' + id); if (!b) return;
+        nav.appendChild(b);
+        let n = b.querySelector('.dt-num'); if (n) n.textContent = i + 1;
+      });
+    }
+    function tabOrderLabel(id) { let b = document.getElementById('btn-' + id); let l = b && b.querySelector('.dt-label'); return l ? l.textContent : id; }
+    function tabOrderRender(movedId) {
+      let ol = document.getElementById('tabOrderList'); if (!ol) return;
+      let last = tabOrderDraft.length - 1;
+      ol.innerHTML = tabOrderDraft.map((id, i) => {
+        let b = document.getElementById('btn-' + id), color = b ? b.dataset.color : '';
+        return `<li draggable="true" data-id="${id}" class="${id === movedId ? 'moved' : ''}" data-color="${color}"><span class="to-num">${i + 1}</span><span class="to-name">${escapeHtml(tabOrderLabel(id))}</span>` +
+          `<button type="button" aria-label="위로" onclick="tabOrderMove(${i}, -1)" ${i === 0 ? 'disabled' : ''}>▲</button><button type="button" aria-label="아래로" onclick="tabOrderMove(${i}, 1)" ${i === last ? 'disabled' : ''}>▼</button></li>`;
+      }).join('');
+    }
+    function tabOrderOpen() { tabOrderDraft = tabOrderSaved(); tabOrderRender(); }
+    function tabOrderMove(i, d) {
+      let j = i + d; if (!tabOrderDraft || j < 0 || j >= tabOrderDraft.length) return;
+      let id = tabOrderDraft[i]; tabOrderDraft.splice(i, 1); tabOrderDraft.splice(j, 0, id); tabOrderRender(id);
+      let btn = document.querySelector(`#tabOrderList li[data-id="${id}"] button[aria-label="${d < 0 ? '위로' : '아래로'}"]`);
+      if (btn && !btn.disabled) btn.focus(); else { let other = document.querySelector(`#tabOrderList li[data-id="${id}"] button:not(:disabled)`); if (other) other.focus(); }
+    }
+    function tabOrderReset() { tabOrderDraft = TAB_DEFAULT_ORDER.slice(); tabOrderRender(); }
+    function tabOrderSave() { if (!tabOrderDraft) return; let v = tabOrderDraft.join(','); let def = TAB_DEFAULT_ORDER.join(','); setSetting('hk_tab_order', v === def ? '' : v); applyTabOrder(tabOrderDraft); }
+    (function tabOrderDragInit() {
+      let dragId = null;
+      document.addEventListener('dragstart', e => { let li = e.target.closest && e.target.closest('#tabOrderList li'); if (!li) return; dragId = li.dataset.id; li.classList.add('dragging'); e.dataTransfer.effectAllowed = 'move'; try { e.dataTransfer.setData('text/plain', dragId); } catch (x) {} });
+      document.addEventListener('dragover', e => { let li = e.target.closest && e.target.closest('#tabOrderList li'); if (!li || !dragId) return; e.preventDefault(); document.querySelectorAll('#tabOrderList li.drop-before').forEach(x => x.classList.remove('drop-before')); li.classList.add('drop-before'); });
+      document.addEventListener('drop', e => {
+        let li = e.target.closest && e.target.closest('#tabOrderList li'); if (!li || !dragId) return; e.preventDefault();
+        let from = tabOrderDraft.indexOf(dragId); tabOrderDraft.splice(from, 1);
+        let to = tabOrderDraft.indexOf(li.dataset.id); if (to < 0) to = tabOrderDraft.length;
+        tabOrderDraft.splice(to, 0, dragId); let moved = dragId; dragId = null; tabOrderRender(moved);
+      });
+      document.addEventListener('dragend', () => { dragId = null; document.querySelectorAll('#tabOrderList li').forEach(x => x.classList.remove('dragging', 'drop-before')); });
+    })();
     function openThemeModal() {
+      tabOrderOpen();
       document.getElementById('themeColor').value = getSetting('hk_theme_color', '#f1f5f9') || '#f1f5f9';
       document.getElementById('themeBgUrl').value = getSetting('hk_theme_bg', '') || '';
       document.getElementById('menuTitleColor').value = getSetting('hk_menu_title_color', DEFAULT_MENU_TITLE_COLOR) || DEFAULT_MENU_TITLE_COLOR;
@@ -2040,11 +2110,13 @@
       let apiKey = document.getElementById('themeApiKey').value.trim();
 
       setSettings({ hk_theme_color: color, hk_theme_bg: bgUrl, hk_menu_title_color: menuTitleColor, hk_api_key: apiKey });
+      tabOrderSave();
 
       applyTheme();
       closeThemeModal();
     }
     function applyTheme() {
+      applyTabOrder();
       let color = getSetting('hk_theme_color', '#f1f5f9') || '#f1f5f9';
       let bgUrl = getSetting('hk_theme_bg', '') || '';
       let menuTitleColor = getSetting('hk_menu_title_color', DEFAULT_MENU_TITLE_COLOR) || DEFAULT_MENU_TITLE_COLOR;
