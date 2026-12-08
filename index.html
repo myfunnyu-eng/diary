@@ -275,6 +275,9 @@
     .btn-copy:hover { background: #75c0a8; }
     .btn-large-view { width: 100%; padding: 12px; margin-top: 8px; background: #f5c26b; color: #fff; border: 3px solid #fff; border-radius: 999px; font-size: 1.02em; font-weight: 700; cursor: pointer; transition: .2s; box-shadow: var(--shadow); }
     .btn-large-view:hover { background: #eeb24f; }
+    .btn-hiclass { flex: 1; padding: 12px; margin-top: 8px; background: #6aa9e9; color: #fff; border: 3px solid #fff; border-radius: 999px; font-size: 1.02em; font-weight: 700; cursor: pointer; transition: .2s; box-shadow: var(--shadow); }
+    .btn-hiclass:hover { background: #4f95dd; }
+    .btn-hiclass-set { margin-top: 8px; padding: 0 14px; background: #fff; color: #475569; border: 2px solid #cbd5e1; border-radius: 999px; cursor: pointer; font-size: 1em; }
 
     /* --- 📅 월간 달력 --- */
     .cal-header-wrap { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; background: rgba(255,255,255,.94); padding: 12px 18px; border-radius: 999px; box-shadow: var(--shadow); border: 2px solid var(--paper-border); }
@@ -1000,6 +1003,10 @@
           <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
             <button class="btn-copy" onclick="copyAlrimjang()">📋 복사하기 (하이톡/밴드)</button>
             <button class="btn-large-view" onclick="openLargeAlrimjang()">🖥️ 칠판에 크게 띄우기</button>
+          </div>
+          <div style="display:flex; gap:8px;">
+            <button type="button" class="btn-hiclass" onclick="openHiclass()" title="알림장 내용을 복사한 뒤 하이클래스를 새 창으로 엽니다">🏫 하이클래스 열기 (복사 후 이동)</button>
+            <button type="button" class="btn-hiclass-set" onclick="setHiclassUrl()" title="열 주소 바꾸기 (우리 반 알림장 주소 등)">⚙️</button>
           </div>
         </div>
       </div>
@@ -2639,6 +2646,23 @@
       else { fallback(); }
     }
     
+    const HICLASS_KEY = 'diary_hiclass_url', HICLASS_DEFAULT = 'https://www.hiclass.net/';
+    function hiclassUrl() { try { return localStorage.getItem(HICLASS_KEY) || HICLASS_DEFAULT; } catch (e) { return HICLASS_DEFAULT; } }
+    function setHiclassUrl() {
+      const v = prompt("하이클래스 버튼으로 열 주소를 입력하세요.\n(우리 반 알림장 쓰기 화면 주소를 넣으면 바로 그 화면이 열립니다. 비우면 기본 주소)", hiclassUrl());
+      if (v === null) return;
+      const u = v.trim();
+      if (u && !/^https:\/\/([a-z0-9-]+\.)*hiclass\.net(\/|$)/i.test(u)) { alert("하이클래스(hiclass.net) 주소만 넣을 수 있어요."); return; }
+      try { if (u) localStorage.setItem(HICLASS_KEY, u); else localStorage.removeItem(HICLASS_KEY); } catch (e) {}
+      alert("저장했어요: " + (u || HICLASS_DEFAULT));
+    }
+    function openHiclass() {
+      const text = document.getElementById('alrimjangText').value;
+      if (text.trim() && navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).catch(() => {});
+      const win = window.open(hiclassUrl(), "_blank");
+      if (!win) alert("팝업이 차단되었습니다. 브라우저에서 팝업을 허용한 뒤 다시 눌러 주세요.");
+    }
+
     function openLargeAlrimjang() {
       let content = document.getElementById('alrimjangText').value; if (!content) return alert("알림장 내용이 없습니다.");
       let newWin = window.open("", "_blank", "width=900,height=700");
