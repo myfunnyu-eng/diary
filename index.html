@@ -1613,7 +1613,9 @@
   <div id="editEventModal" class="modal">
     <div class="modal-content" style="max-width: 400px; padding: 25px;">
       <h3 style="margin-top:0; color:#1e293b; border-bottom: 2px solid #f1f5f9; padding-bottom: 10px;">✏ 행사 수정 / 삭제</h3>
-      <p id="editEventDateText" style="color:#3b82f6; font-weight:bold; font-size:1.1em;"></p>
+      <p id="editEventDateText" style="color:#3b82f6; font-weight:bold; font-size:1.1em; margin-bottom:4px;"></p>
+      <label for="editEventNewDate" style="display:block; font-size:0.9em; color:#475569; margin-top:6px;">📅 날짜 <span style="color:#94a3b8; font-weight:normal;">(연기되면 날짜만 바꾸세요)</span></label>
+      <input type="date" id="editEventNewDate" style="width:100%; padding:11px 12px; border:1px solid #cbd5e1; border-radius:8px; margin-top:5px; outline:none; box-sizing:border-box; font-family:inherit; font-size:1em;">
       <input type="hidden" id="editEventDateVal"><input type="hidden" id="editEventOldTitle"><input type="hidden" id="editEventId">
       <input type="text" id="editEventNewTitle" placeholder="수정할 행사명" style="width:100%; padding:12px; border:1px solid #cbd5e1; border-radius:8px; margin-top:10px; outline:none; box-sizing:border-box; font-family:inherit; font-size:1em;">
       <select id="editEventCategory" style="width:100%; padding:12px; border:1px solid #cbd5e1; border-radius:8px; margin-top:10px; font-family:inherit; font-size:1em; outline:none;">
@@ -3375,13 +3377,15 @@
       google.script.run.withSuccessHandler(res => { showStatus(res.msg, res.success ? "green" : "red"); closeAddEventModal(); btn.innerText = "저장+캘린더에 등록"; btn.disabled = false; if(res.success) loadMonthlyCalendar(true); }).addSingleEvent(dateStr, title, category); 
     }
 
-    function openEditEventModal(dateStr, rawTitle, evId, category) { document.getElementById('editEventDateVal').value = dateStr; document.getElementById('editEventDateText').innerText = dateStr; document.getElementById('editEventOldTitle').value = rawTitle; document.getElementById('editEventId').value = evId; document.getElementById('editEventNewTitle').value = rawTitle; document.getElementById('editEventCategory').value = category || ''; document.getElementById('editEventModal').style.display = 'flex'; document.getElementById('editEventNewTitle').focus(); }
+    function openEditEventModal(dateStr, rawTitle, evId, category) { document.getElementById('editEventDateVal').value = dateStr; document.getElementById('editEventDateText').innerText = '원래 날짜: ' + dateStr; document.getElementById('editEventNewDate').value = dateStr; document.getElementById('editEventOldTitle').value = rawTitle; document.getElementById('editEventId').value = evId; document.getElementById('editEventNewTitle').value = rawTitle; document.getElementById('editEventCategory').value = category || ''; document.getElementById('editEventModal').style.display = 'flex'; document.getElementById('editEventNewTitle').focus(); }
     function closeEditEventModal() { document.getElementById('editEventModal').style.display = 'none'; }
     function submitEditEvent() { 
       let dateStr = document.getElementById('editEventDateVal').value; let oldTitle = document.getElementById('editEventOldTitle').value; let newTitle = document.getElementById('editEventNewTitle').value.trim(); let evId = document.getElementById('editEventId').value; let category = document.getElementById('editEventCategory').value; 
+      let newDate = document.getElementById('editEventNewDate').value || dateStr;
       if (!newTitle) { alert("수정할 행사명을 입력해주세요!"); return; } 
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(newDate)) { alert("날짜를 끝까지 입력해주세요!"); return; }
       let btn = document.querySelector('#editEventModal .btn-apply'); btn.innerText = "수정 중...⏳"; btn.disabled = true; 
-      google.script.run.withSuccessHandler(res => { showStatus(res.msg, res.success ? "green" : "red"); closeEditEventModal(); btn.innerText = "💾 수정 저장"; btn.disabled = false; if(res.success) loadMonthlyCalendar(true); }).editSingleEvent(dateStr, oldTitle, newTitle, evId, category); 
+      google.script.run.withSuccessHandler(res => { showStatus(res.msg, res.success ? "green" : "red"); closeEditEventModal(); btn.innerText = "💾 수정 저장"; btn.disabled = false; if(res.success) { if (res.movedTo) { cacheData.weekly = {}; cacheData.daily = {}; } loadMonthlyCalendar(true); } }).editSingleEvent(dateStr, oldTitle, newTitle, evId, category, newDate); 
     }
     
     function deleteEventFromModal() { let dateStr = document.getElementById('editEventDateVal').value; let rawTitle = document.getElementById('editEventOldTitle').value; let evId = document.getElementById('editEventId').value; if(!confirm(`[${dateStr}]\n'${rawTitle}' 행사를 정말 삭제하시겠습니까?`)) return; let btn = document.querySelector('#editEventModal .btn-close[style*="background:#ef4444"]'); btn.innerText = "삭제 중..."; btn.disabled = true; google.script.run.withSuccessHandler(res => { showStatus(res.msg, res.success ? "green" : "red"); closeEditEventModal(); btn.innerText = "🗑️ 삭제"; btn.disabled = false; if(res.success) loadMonthlyCalendar(true); }).deleteMonthlyEvent(dateStr, rawTitle, evId); }
