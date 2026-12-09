@@ -771,6 +771,9 @@
     .dm-icon:disabled { opacity: .3; cursor: default; }
     .dm-icon.dm-danger { color: var(--danger); }
     .dm-coltools { white-space: nowrap; }
+    .dm-table .dm-sized .dm-input { min-width: 0; padding-left: 4px; padding-right: 4px; }
+    .dm-table .dm-sized .dm-coltools { white-space: normal; }
+    .dm-table .dm-sized .dm-icon { margin: 0 0 3px; padding: 2px 5px; }
     .dm-savebar { display: flex; justify-content: flex-end; align-items: center; gap: 14px; margin-top: 14px; flex-wrap: wrap; }
     #dmState { font-weight: 700; color: var(--ink-soft); }
     #dmState.dirty { color: #d9480f; }
@@ -5711,6 +5714,18 @@ function dmUpdateState() {
 
 function dmTouch() { var m = dmModel(); if (!m) return; m.dirty = true; dmUpdateState(); }
 
+// 학생명부: 머리글 이름에 맞춰 열 너비를 정함 (짧은 칸은 좁게, 주소는 넓게). 해당 없으면 기본 너비
+function dmColWidth(key, header) {
+  if (key !== 'roster') return 0;
+  var h = String(header || '').replace(/\s/g, '');
+  if (!h) return 0;
+  if (/주소/.test(h)) return 320;
+  if (/전화|연락처|휴대폰|핸드폰/.test(h)) return 132;
+  if (/생년월일|생일|재학/.test(h)) return 115;
+  if (/^(학년|반|번호|번|이름|성별|성명|학생명)$/.test(h) || /성명$/.test(h)) return 66;
+  return 0;
+}
+function dmWidthAttr(w) { return w ? ' style="width:' + w + 'px; min-width:' + w + 'px; max-width:' + w + 'px;"' : ''; }
 function dmRender() {
   var m = dmModel(), key = dm.cur;
   document.querySelectorAll('.dm-tab').forEach(function (b) { b.classList.toggle('active', b.dataset.key === key); });
@@ -5730,12 +5745,13 @@ function dmRender() {
   document.getElementById('dmSyncBtn').style.display = isEvents ? '' : 'none';
   table.className = 'dm-table' + (isLesson ? ' dm-lessons' : '');
   var nameIdx = m.cols.indexOf(m.nameCol);
+  var widths = m.cols.map(function (col) { return dmColWidth(key, col.h); });
   var h = ['<thead><tr><th class="dm-rowhead">행</th>'];
   m.cols.forEach(function (col, c) {
     var locked = isEvents || (isLesson && c === 0);
     var noLeft = locked || c === 0 || (isLesson && c === 1);
     var noRight = locked || c === m.cols.length - 1;
-    h.push('<th class="dm-col' + (c === nameIdx ? ' dm-name-col' : '') + (c === 0 ? ' dm-first' : '') + '"><div class="dm-coltools">'
+    h.push('<th class="dm-col' + (c === nameIdx ? ' dm-name-col' : '') + (c === 0 ? ' dm-first' : '') + (widths[c] ? ' dm-sized' : '') + '"' + dmWidthAttr(widths[c]) + '><div class="dm-coltools">'
       + '<button type="button" class="dm-icon" data-act="col-left" data-c="' + c + '" title="왼쪽으로"' + (noLeft ? ' disabled' : '') + '>◀</button>'
       + '<button type="button" class="dm-icon" data-act="col-bulk" data-c="' + c + '" title="이 열 한꺼번에 입력"' + (dmLocked(m, c) ? ' disabled' : '') + '>📝</button>'
       + '<button type="button" class="dm-icon dm-danger" data-act="col-del" data-c="' + c + '" title="열 삭제"' + (locked ? ' disabled' : '') + '>✖</button>'
@@ -5750,7 +5766,7 @@ function dmRender() {
     for (var c = 0; c < m.cols.length; c++) {
       var v = row.v[c], label = (r + 1) + '행 ' + (c + 1) + '열';
       var attr = 'size="1" class="dm-input dm-cell" data-r="' + r + '" data-c="' + c + '" aria-label="' + label + '"' + (dmLocked(m, c) ? ' readonly tabindex="-1"' : '');
-      h.push('<td class="' + (c === nameIdx ? 'dm-name-col' : '') + (c === 0 ? ' dm-first' : '') + '">'
+      h.push('<td class="' + (c === nameIdx ? 'dm-name-col' : '') + (c === 0 ? ' dm-first' : '') + (widths[c] ? ' dm-sized' : '') + '"' + dmWidthAttr(widths[c]) + '>'
         + (v.indexOf('\n') !== -1 ? '<textarea ' + attr + ' rows="2">\n' + escapeHtml(v) + '</textarea>' : '<input type="text" ' + attr + ' value="' + escapeHtml(v) + '">')
         + '</td>');
     }
