@@ -2420,7 +2420,7 @@
       if (data.alrimjangInputs) {
         restoreAlrimFields(data.alrimjangInputs);
       }
-      updateAlrimjangLive();
+      updateAlrimjangLive('load');
       if (data.alrimjangInputs && data.alrimjangInputs.finalText) {
         document.getElementById('alrimjangText').value = data.alrimjangInputs.finalText;
       }
@@ -2670,12 +2670,39 @@
       google.script.run.withSuccessHandler(msg => { cacheData.daily = {}; showStatus("알림장이 영구보존 되었습니다.", "green"); btn.innerText = "💾 알림장 최종 내용 영구 저장"; btn.disabled = false; }).saveAlrimjangInputs(dateStr, obj);
     }
 
-    function updateAlrimjangLive(forceRegenerate = false) {
+    // 알림장 글을 세 부분으로 나눔: 머리(제목 + 1. 시간표) / 가운데(2번 ~ # 기타안내·행사) / 꼬리(#오늘은... #내일은...)
+    function splitAlrimText(text) {
+      const lines = String(text || '').replace(/\r\n?/g, '\n').split('\n');
+      const h = lines.findIndex(l => /^\s*1\s*[.)]/.test(l));
+      let t = lines.findIndex(l => /^\s*#\s*오늘은/.test(l));
+      if (t > 0 && /^\s*#\s*$/.test(lines[t - 1])) t -= 1;
+      const midStart = h === -1 ? 0 : h + 1;
+      if (t !== -1 && t < midStart) t = -1;
+      return {
+        head: h === -1 ? null : lines.slice(0, h + 1),
+        mid: lines.slice(midStart, t === -1 ? lines.length : t),
+        tail: t === -1 ? null : lines.slice(t)
+      };
+    }
+
+    // mode: true = [재생성] 버튼(전체 다시 만들기), 'load' = 날짜를 불러올 때(전체, 알림 없이),
+    //       생략 = 기초 입력 수정 → 가운데(2번 ~ # 기타안내)만 바꾸고, 고쳐 둔 1번 시간표와 오늘은/내일은은 그대로 둠
+    function updateAlrimjangLive(mode) {
       if (!currentDailyData) return;
       const dateStr = document.getElementById('dailyDate').value;
+      const ta = document.getElementById('alrimjangText');
       let newText = generateAnnouncement(dateStr, currentDailyData);
-      document.getElementById('alrimjangText').value = newText;
-      if (forceRegenerate) showStatus("시간표와 학생안내를 바탕으로 다시 생성했습니다.", "green");
+      const full = mode === true || mode === 'load' || !ta.value.trim();
+      if (!full) {
+        const cur = splitAlrimText(ta.value), gen = splitAlrimText(newText);
+        const head = cur.head || gen.head || [];
+        const tail = cur.tail || [];
+        let mid = gen.mid.slice();
+        while (mid.length && mid[mid.length - 1].trim() === '') mid.pop();
+        newText = head.concat(mid, tail).join('\n');
+      }
+      ta.value = newText;
+      if (mode === true) showStatus("시간표와 학생안내를 바탕으로 다시 생성했습니다.", "green");
     }
 
     function generateAnnouncement(dateStr, data) {
