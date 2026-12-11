@@ -59,7 +59,7 @@
       --shadow: 0 8px 22px -8px rgba(84, 114, 143, 0.25);
     }
 
-    body { font-family: var(--body-font, 'Jua', 'Pretendard', sans-serif); font-size: 17px; background-color: var(--bg); color: var(--ink); padding: 14px 18px 50px; margin: 0; transition: background 0.3s; position: relative; overflow-x: hidden;
+    body { font-family: var(--body-font, 'Jua', 'Pretendard', sans-serif); font-size: calc(17px * var(--body-font-scale, 1)); background-color: var(--bg); color: var(--ink); padding: 14px 18px 50px; margin: 0; transition: background 0.3s; position: relative; overflow-x: hidden;
       background-image: radial-gradient(circle at 12% 8%, rgba(255,255,255,.9) 0 60px, transparent 61px), radial-gradient(circle at 88% 14%, rgba(255,255,255,.7) 0 90px, transparent 91px), linear-gradient(180deg, #eaf1f7 0%, #dbe7f1 100%); background-attachment: fixed; }
     input, select, textarea, button { font-family: inherit; }
     input, select, textarea { font-size: 1em; color: var(--ink); }
@@ -89,8 +89,8 @@
     .diary-binding { position: absolute; left: 9px; top: 22px; bottom: 22px; width: 14px; background-image: radial-gradient(circle, #d6cab5 4px, transparent 4.5px); background-size: 14px 28px; background-repeat: repeat-y; pointer-events: none; opacity: .78; z-index: 2; }
     .diary-page { padding: 20px 24px 26px 32px; border-radius: 20px 6px 6px 20px; background-image: linear-gradient(rgba(111,143,176,.042) 1px, transparent 1px), linear-gradient(90deg, rgba(111,143,176,.042) 1px, transparent 1px); background-size: 24px 24px; min-height: 620px; box-sizing: border-box; }
 
-    .diary-tabs { width: 136px; flex-shrink: 0; display: flex; flex-direction: column; gap: 6px; padding-top: 24px; margin-left: -2px; position: sticky; top: 18px; z-index: 2; }
-    .diary-tab { display: flex; align-items: center; gap: 6px; width: 100%; padding: 9px 10px 9px 12px; border: 2px solid var(--paper-border); border-left: none; border-radius: 0 14px 14px 0; background: #f8f3e9; color: var(--ink); font-weight: 700; font-size: .86em; cursor: pointer; text-align: left; transition: transform .18s, margin .18s, background .2s, box-shadow .2s; box-shadow: 3px 3px 8px -3px rgba(84,114,143,.24); line-height: 1.25; box-sizing: border-box; }
+    .diary-tabs { width: 148px; flex-shrink: 0; display: flex; flex-direction: column; gap: 6px; padding-top: 24px; margin-left: -2px; position: sticky; top: 18px; z-index: 2; }
+    .diary-tab { display: flex; align-items: center; gap: 6px; width: 100%; padding: 9px 10px 9px 12px; border: 2px solid var(--paper-border); border-left: none; border-radius: 0 14px 14px 0; background: #f8f3e9; color: var(--ink); font-weight: 700; font-size: calc(.86em * var(--tab-font-adj, 1)); cursor: pointer; text-align: left; transition: transform .18s, margin .18s, background .2s, box-shadow .2s; box-shadow: 3px 3px 8px -3px rgba(84,114,143,.24); line-height: 1.25; box-sizing: border-box; }
     .diary-tab .dt-num { display: inline-flex; align-items: center; justify-content: center; width: 18px; height: 18px; border-radius: 999px; background: rgba(255,255,255,.78); color: var(--main-dark); font-size: .78em; font-weight: 800; flex-shrink: 0; }
     .diary-tab .dt-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .diary-tab[data-color="sky"] { background: #e3f1fa; color: #36648b; }
@@ -2114,7 +2114,13 @@
       { id: 'nanumsquareround', name: '나눔스퀘어라운드', stack: "'NanumSquareRound', 'Pretendard', sans-serif", css: 'https://cdn.jsdelivr.net/gh/moonspam/NanumSquareRound@1.0/nanumsquareround.min.css' },
       { id: 'gowun', name: '고운돋움', stack: "'Gowun Dodum', 'Pretendard', sans-serif", css: 'https://fonts.googleapis.com/css2?family=Gowun+Dodum&display=swap' },
       { id: 'ibmplex', name: 'IBM Plex Sans KR', stack: "'IBM Plex Sans KR', 'Pretendard', sans-serif", css: 'https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;700&display=swap' },
-      { id: 'nanumgothic', name: '나눔고딕', stack: "'Nanum Gothic', 'Pretendard', sans-serif", css: 'https://fonts.googleapis.com/css2?family=Nanum+Gothic:wght@400;700;800&display=swap' }
+      { id: 'nanumgothic', name: '나눔고딕', stack: "'Nanum Gothic', 'Pretendard', sans-serif", css: 'https://fonts.googleapis.com/css2?family=Nanum+Gothic:wght@400;700;800&display=swap' },
+      // 손글씨 느낌 (글자가 작게 보이는 글씨체는 scale로 조금 키움)
+      { id: 'gaegu', name: '✍️ 개구쓴체', stack: "'Gaegu', 'Pretendard', sans-serif", css: 'https://fonts.googleapis.com/css2?family=Gaegu:wght@400;700&display=swap', scale: 1.1, tabAdj: .92 },
+      { id: 'nanumpen', name: '✍️ 나눔손글씨 펜', stack: "'Nanum Pen Script', 'Pretendard', sans-serif", css: 'https://fonts.googleapis.com/css2?family=Nanum+Pen+Script&display=swap', scale: 1.3 },
+      { id: 'himelody', name: '✍️ 하이멜로디', stack: "'Hi Melody', 'Pretendard', sans-serif", css: 'https://fonts.googleapis.com/css2?family=Hi+Melody&display=swap', scale: 1.15, tabAdj: .92 },
+      { id: 'gamja', name: '✍️ 감자꽃', stack: "'Gamja Flower', 'Pretendard', sans-serif", css: 'https://fonts.googleapis.com/css2?family=Gamja+Flower&display=swap', scale: 1.05 },
+      { id: 'poorstory', name: '✍️ 푸어스토리', stack: "'Poor Story', 'Pretendard', sans-serif", css: 'https://fonts.googleapis.com/css2?family=Poor+Story&display=swap', scale: 1.05 }
     ];
     function bodyFontById(id) { return BODY_FONTS.find(f => f.id === id) || BODY_FONTS[0]; }
     function loadBodyFontCss(f) {
@@ -2125,11 +2131,13 @@
       let f = bodyFontById(id || getSetting('hk_body_font', 'jua'));
       loadBodyFontCss(f);
       document.documentElement.style.setProperty('--body-font', f.stack);
+      document.documentElement.style.setProperty('--body-font-scale', String(f.scale || 1));
+      document.documentElement.style.setProperty('--tab-font-adj', String(f.tabAdj || 1));
     }
     let fontDraft = null;
     function fontPickRender() {
       let box = document.getElementById('fontPickList'); if (!box) return;
-      box.innerHTML = BODY_FONTS.map(f => `<label class="${f.id === fontDraft ? 'on' : ''}"><input type="radio" name="bodyFontPick" value="${f.id}"${f.id === fontDraft ? ' checked' : ''} onchange="fontPick('${f.id}')"><span class="fp-name">${f.name}</span><span class="fp-sample" style="font-family:${f.stack.replace(/"/g, '&quot;')}">가나다 시간표 123</span></label>`).join('');
+      box.innerHTML = BODY_FONTS.map(f => `<label class="${f.id === fontDraft ? 'on' : ''}"><input type="radio" name="bodyFontPick" value="${f.id}"${f.id === fontDraft ? ' checked' : ''} onchange="fontPick('${f.id}')"><span class="fp-name">${f.name}</span><span class="fp-sample" style="font-family:${f.stack.replace(/"/g, '&quot;')}; font-size:${(0.95 * (f.scale || 1)).toFixed(2)}em">가나다 시간표 123</span></label>`).join('');
     }
     function fontPickOpen() { fontDraft = bodyFontById(getSetting('hk_body_font', 'jua')).id; BODY_FONTS.forEach(loadBodyFontCss); fontPickRender(); }
     function fontPick(id) { fontDraft = id; applyBodyFont(id); fontPickRender(); }
