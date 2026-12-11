@@ -59,7 +59,7 @@
       --shadow: 0 8px 22px -8px rgba(84, 114, 143, 0.25);
     }
 
-    body { font-family: 'Gowun Dodum', 'Jua', 'Pretendard', sans-serif; font-size: 17px; background-color: var(--bg); color: var(--ink); padding: 14px 18px 50px; margin: 0; transition: background 0.3s; position: relative; overflow-x: hidden;
+    body { font-family: var(--body-font, 'Jua', 'Pretendard', sans-serif); font-size: 17px; background-color: var(--bg); color: var(--ink); padding: 14px 18px 50px; margin: 0; transition: background 0.3s; position: relative; overflow-x: hidden;
       background-image: radial-gradient(circle at 12% 8%, rgba(255,255,255,.9) 0 60px, transparent 61px), radial-gradient(circle at 88% 14%, rgba(255,255,255,.7) 0 90px, transparent 91px), linear-gradient(180deg, #eaf1f7 0%, #dbe7f1 100%); background-attachment: fixed; }
     input, select, textarea, button { font-family: inherit; }
     input, select, textarea { font-size: 1em; color: var(--ink); }
@@ -253,6 +253,12 @@
     .notice-cat-학년안내 { background: var(--sky); color: #36648b; }
     .notice-cat-학교안내 { background: var(--lilac); color: #5e4d9a; }
     /* 환경 설정: 메뉴 순서 */
+    .font-pick-list { display: flex; flex-direction: column; gap: 5px; }
+    .font-pick-list label { display: flex; align-items: center; gap: 10px; padding: 7px 10px; border: 2px solid var(--line); border-radius: 12px; cursor: pointer; background: #fff; }
+    .font-pick-list label.on { border-color: var(--main); background: var(--main-soft); }
+    .font-pick-list input { margin: 0; accent-color: var(--main); }
+    .font-pick-list .fp-name { width: 112px; flex-shrink: 0; font-family: 'Pretendard', sans-serif; font-weight: 700; font-size: .85em; color: var(--ink); }
+    .font-pick-list .fp-sample { font-size: .95em; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .tab-order-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 5px; max-height: 320px; overflow-y: auto; }
     .tab-order-list li { display: flex; align-items: center; gap: 8px; padding: 5px 6px 5px 10px; border-radius: 12px; border: 2px solid transparent; font-weight: 700; font-size: .92em; cursor: grab; user-select: none; }
     .tab-order-list li.dragging { opacity: .45; }
@@ -1649,6 +1655,11 @@
         <input type="color" id="menuTitleColor" value="#54728f" style="width:100%; height:40px; margin-top:5px; border:1px solid #cbd5e1; border-radius:8px; cursor:pointer;">
       </div>
       <div style="margin-bottom: 20px;">
+        <label style="display:block; font-weight:bold; color:#d97706; margin-bottom:6px;">🔤 글씨체</label>
+        <p style="font-size:0.8em; color:#64748b; margin:0 0 8px;">고르면 바로 미리 보여요. 제목 글씨(주아체)는 그대로이고 본문 글씨만 바뀌어요.</p>
+        <div id="fontPickList" class="font-pick-list"></div>
+      </div>
+      <div style="margin-bottom: 20px;">
         <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
           <label style="font-weight:bold; color:#0f9f7a; margin:0;">📑 메뉴 순서</label>
           <button type="button" class="btn-xs" onclick="tabOrderReset()">기본 순서로</button>
@@ -1920,7 +1931,7 @@
     }
 
     /* ===== 사용자 설정 ===== */
-    const SETTING_KEYS = ['hk_subj_colors', 'hk_theme_color', 'hk_theme_bg', 'hk_menu_title_color', 'hk_warehouse_url', 'hk_warehouse_links', 'hk_api_key', 'hk_uni_headers', 'hk_ai_cols', 'hk_ai_headers', 'hk_timer_presets', 'hk_timer_groups', 'hk_timer_alarms', 'hk_timer_sound', 'hk_timer_cycle', 'hk_roster_cols', 'hk_tab_order'];
+    const SETTING_KEYS = ['hk_subj_colors', 'hk_theme_color', 'hk_theme_bg', 'hk_menu_title_color', 'hk_warehouse_url', 'hk_warehouse_links', 'hk_api_key', 'hk_uni_headers', 'hk_ai_cols', 'hk_ai_headers', 'hk_timer_presets', 'hk_timer_groups', 'hk_timer_alarms', 'hk_timer_sound', 'hk_timer_cycle', 'hk_roster_cols', 'hk_tab_order', 'hk_body_font'];
     const DEFAULT_MENU_TITLE_COLOR = '#54728f';
     function lsGet(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
     function lsSet(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
@@ -2096,7 +2107,36 @@
       });
       document.addEventListener('dragend', () => { dragId = null; document.querySelectorAll('#tabOrderList li').forEach(x => x.classList.remove('dragging', 'drop-before')); });
     })();
+    // ===== 본문 글씨체 =====
+    const BODY_FONTS = [
+      { id: 'jua', name: '주아 (기본)', stack: "'Jua', 'Pretendard', sans-serif" },
+      { id: 'pretendard', name: '프리텐다드', stack: "'Pretendard', sans-serif" },
+      { id: 'nanumsquareround', name: '나눔스퀘어라운드', stack: "'NanumSquareRound', 'Pretendard', sans-serif", css: 'https://cdn.jsdelivr.net/gh/moonspam/NanumSquareRound@1.0/nanumsquareround.min.css' },
+      { id: 'gowun', name: '고운돋움', stack: "'Gowun Dodum', 'Pretendard', sans-serif", css: 'https://fonts.googleapis.com/css2?family=Gowun+Dodum&display=swap' },
+      { id: 'ibmplex', name: 'IBM Plex Sans KR', stack: "'IBM Plex Sans KR', 'Pretendard', sans-serif", css: 'https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;700&display=swap' },
+      { id: 'nanumgothic', name: '나눔고딕', stack: "'Nanum Gothic', 'Pretendard', sans-serif", css: 'https://fonts.googleapis.com/css2?family=Nanum+Gothic:wght@400;700;800&display=swap' }
+    ];
+    function bodyFontById(id) { return BODY_FONTS.find(f => f.id === id) || BODY_FONTS[0]; }
+    function loadBodyFontCss(f) {
+      if (!f.css || document.getElementById('bodyfont-' + f.id)) return;
+      let l = document.createElement('link'); l.rel = 'stylesheet'; l.href = f.css; l.id = 'bodyfont-' + f.id; document.head.appendChild(l);
+    }
+    function applyBodyFont(id) {
+      let f = bodyFontById(id || getSetting('hk_body_font', 'jua'));
+      loadBodyFontCss(f);
+      document.documentElement.style.setProperty('--body-font', f.stack);
+    }
+    let fontDraft = null;
+    function fontPickRender() {
+      let box = document.getElementById('fontPickList'); if (!box) return;
+      box.innerHTML = BODY_FONTS.map(f => `<label class="${f.id === fontDraft ? 'on' : ''}"><input type="radio" name="bodyFontPick" value="${f.id}"${f.id === fontDraft ? ' checked' : ''} onchange="fontPick('${f.id}')"><span class="fp-name">${f.name}</span><span class="fp-sample" style="font-family:${f.stack.replace(/"/g, '&quot;')}">가나다 시간표 123</span></label>`).join('');
+    }
+    function fontPickOpen() { fontDraft = bodyFontById(getSetting('hk_body_font', 'jua')).id; BODY_FONTS.forEach(loadBodyFontCss); fontPickRender(); }
+    function fontPick(id) { fontDraft = id; applyBodyFont(id); fontPickRender(); }
+    function fontPickSave() { if (fontDraft) setSetting('hk_body_font', fontDraft === 'jua' ? '' : fontDraft); }
+
     function openThemeModal() {
+      fontPickOpen();
       tabOrderOpen();
       document.getElementById('themeColor').value = getSetting('hk_theme_color', '#f1f5f9') || '#f1f5f9';
       document.getElementById('themeBgUrl').value = getSetting('hk_theme_bg', '') || '';
@@ -2104,7 +2144,7 @@
       document.getElementById('themeApiKey').value = getSetting('hk_api_key', '') || '';
       document.getElementById('themeModal').style.display = 'flex';
     }
-    function closeThemeModal() { document.getElementById('themeModal').style.display = 'none'; }
+    function closeThemeModal() { document.getElementById('themeModal').style.display = 'none'; applyBodyFont(); }
     function resetMenuTitleColor() {
       document.getElementById('menuTitleColor').value = DEFAULT_MENU_TITLE_COLOR;
     }
@@ -2116,12 +2156,14 @@
 
       setSettings({ hk_theme_color: color, hk_theme_bg: bgUrl, hk_menu_title_color: menuTitleColor, hk_api_key: apiKey });
       tabOrderSave();
+      fontPickSave();
 
       applyTheme();
       closeThemeModal();
     }
     function applyTheme() {
       applyTabOrder();
+      applyBodyFont();
       let color = getSetting('hk_theme_color', '#f1f5f9') || '#f1f5f9';
       let bgUrl = getSetting('hk_theme_bg', '') || '';
       let menuTitleColor = getSetting('hk_menu_title_color', DEFAULT_MENU_TITLE_COLOR) || DEFAULT_MENU_TITLE_COLOR;
