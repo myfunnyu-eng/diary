@@ -562,6 +562,18 @@
     .uni-head-input { width: 100%; box-sizing: border-box; padding: 6px 8px; font-size: .95em; font-weight: 700; text-align: center; border: 2px dashed var(--main); border-radius: 10px; background: #fff; color: var(--main-dark); outline: none; }
     .uni-head-input::placeholder { color: #a9b8c7; font-weight: 400; }
     .uni-head-print { display: none; }
+    .uni-th-tools { display: flex; gap: 4px; justify-content: center; margin-top: 4px; }
+    .uni-type-sel { width: auto; margin: 0; padding: 2px 6px; font-size: .78em; border: 1.5px solid var(--line); border-radius: 999px; background: #fff; color: var(--main-dark); cursor: pointer; }
+    .uni-opt-input { width: 100%; box-sizing: border-box; margin-top: 4px; padding: 4px 7px; font-size: .78em; border: 1.5px dashed #c4b5fd; border-radius: 8px; background: #faf8ff; outline: none; }
+    .uni-cell-select { width: 100%; box-sizing: border-box; margin: 0; padding: 6px 8px; font-size: .95em; border: 2px solid var(--line); border-radius: 10px; background: #fbfcfe; cursor: pointer; }
+    th.uni-col-new { animation: uniColFlash 1.6s ease-out; }
+    @keyframes uniColFlash { 0%, 40% { background: #fde68a; } 100% { background: inherit; } }
+    .uni-colbuild { display: flex; flex-direction: column; gap: 6px; margin-top: 6px; max-height: 40vh; overflow-y: auto; }
+    .uni-colbuild-row { display: grid; grid-template-columns: 1fr 124px 30px; gap: 6px; align-items: center; background: #f8fafc; border: 1.5px solid var(--line); border-radius: 12px; padding: 6px; }
+    .uni-colbuild-row input, .uni-colbuild-row select { width: 100%; box-sizing: border-box; margin: 0; padding: 7px 8px; border: 1px solid #cbd5e1; border-radius: 8px; font: inherit; font-size: .92em; }
+    .uni-colbuild-row .uni-cb-opts { grid-column: 1 / 3; }
+    .uni-colbuild-row button { border: none; background: #fee2e2; color: #b91c1c; border-radius: 8px; height: 30px; cursor: pointer; }
+    @media print { body.printing .uni-th-tools, body.printing .uni-opt-input, body.printing .uni-cell-select { display: none !important; } }
     @media print { body.printing .uni-head-input { display: none !important; } body.printing .uni-head-print { display: block !important; } }
     @media print {
       body.printing .uni-scroll { overflow: visible !important; }
@@ -1854,13 +1866,17 @@
 
   <!-- 모달창: 새 체크리스트 -->
   <div id="uniModal" class="modal">
-    <div class="modal-content" style="max-width: 400px; padding: 25px;">
+    <div class="modal-content" style="max-width: 480px; padding: 25px;">
       <h3 style="margin-top:0; color:#1e293b; border-bottom: 2px solid #f1f5f9; padding-bottom: 10px;">📝 새 체크리스트 만들기</h3>
       <label style="display:block; margin-top:15px; font-weight:bold; color:#475569;">주제 이름</label>
-      <input type="text" id="uniNewName" placeholder="예: 11월 가정통신문 회수" maxlength="60" onkeypress="if(event.key==='Enter') submitNewChecklist()" style="width:100%; padding:12px; border:1px solid #cbd5e1; border-radius:8px; margin-top:5px; outline:none; box-sizing:border-box; font-family:inherit;">
+      <input type="text" id="uniNewName" placeholder="예: 11월 가정통신문 회수" maxlength="60" style="width:100%; padding:12px; border:1px solid #cbd5e1; border-radius:8px; margin-top:5px; outline:none; box-sizing:border-box; font-family:inherit;">
       <label style="display:block; margin-top:15px; font-weight:bold; color:#475569;">기준 날짜</label>
       <input type="date" id="uniNewDate" style="width:100%; padding:12px; border:1px solid #cbd5e1; border-radius:8px; margin-top:5px; outline:none; box-sizing:border-box; font-family:inherit;">
-      <p style="font-size:.85em; color:#64748b; margin:10px 0 0;">* 학생명부의 모든 학생이 체크 항목으로 자동 생성됩니다.</p>
+      <label style="display:block; margin-top:15px; font-weight:bold; color:#475569;">기록 칸 (머리글과 유형)</label>
+      <p style="font-size:.8em; color:#64748b; margin:4px 0 0;">✔ 체크: 누르면 체크돼요 · ✏️ 글: 글씨를 써요 · ▾ 드롭다운: 선생님이 적은 보기 중에서 골라요</p>
+      <div id="uniColBuild" class="uni-colbuild"></div>
+      <button type="button" class="btn-xs" style="margin-top:8px;" onclick="uniBuildAdd()">＋ 칸 추가</button>
+      <p style="font-size:.85em; color:#64748b; margin:10px 0 0;">* 학생명부의 모든 학생이 체크 항목으로 자동 생성됩니다. 칸은 나중에도 늘리거나 유형을 바꿀 수 있어요.</p>
       <div class="modal-actions" style="margin-top:20px; border:none; padding:0;"><button class="btn-close" onclick="closeUniModal()">취소</button><button id="btnUniCreate" class="btn-apply" onclick="submitNewChecklist()">생성하기</button></div>
     </div>
   </div>
@@ -1931,7 +1947,7 @@
     }
 
     /* ===== 사용자 설정 ===== */
-    const SETTING_KEYS = ['hk_subj_colors', 'hk_theme_color', 'hk_theme_bg', 'hk_menu_title_color', 'hk_warehouse_url', 'hk_warehouse_links', 'hk_api_key', 'hk_uni_headers', 'hk_ai_cols', 'hk_ai_headers', 'hk_timer_presets', 'hk_timer_groups', 'hk_timer_alarms', 'hk_timer_sound', 'hk_timer_cycle', 'hk_roster_cols', 'hk_tab_order', 'hk_body_font'];
+    const SETTING_KEYS = ['hk_subj_colors', 'hk_theme_color', 'hk_theme_bg', 'hk_menu_title_color', 'hk_warehouse_url', 'hk_warehouse_links', 'hk_api_key', 'hk_uni_headers', 'hk_ai_cols', 'hk_ai_headers', 'hk_timer_presets', 'hk_timer_groups', 'hk_timer_alarms', 'hk_timer_sound', 'hk_timer_cycle', 'hk_roster_cols', 'hk_tab_order', 'hk_body_font', 'hk_uni_coltypes'];
     const DEFAULT_MENU_TITLE_COLOR = '#54728f';
     function lsGet(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
     function lsSet(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
@@ -4300,6 +4316,56 @@ function cancelEditLink() {
     }
     function uniTopicCols(topic) { const n = (uniData.topicCols || {})[topic]; return n > 0 ? n : 5; }
 
+    // 칸 유형: text(글) · check(체크) · select(드롭다운, o=보기 목록) — 체크리스트별로 설정_DB에 저장
+    const UNI_TYPES = [['check', '✔ 체크'], ['text', '✏️ 글'], ['select', '▾ 드롭다운']];
+    function uniTypeMap() { try { return JSON.parse(getSetting('hk_uni_coltypes', '{}')) || {}; } catch (e) { return {}; } }
+    function uniColType(topic, k) {
+      const a = uniTypeMap()[topic]; const c = (a && a[k]) || {};
+      const t = (c.t === 'check' || c.t === 'select') ? c.t : 'text';
+      return { t: t, o: Array.isArray(c.o) ? c.o.map(String).filter(Boolean) : [] };
+    }
+    function setUniColType(topic, k, def) {
+      const map = uniTypeMap(); const arr = Array.isArray(map[topic]) ? map[topic].slice() : [];
+      while (arr.length <= k) arr.push(null);
+      arr[k] = (def.t === 'text' && !(def.o && def.o.length)) ? null : { t: def.t, o: def.o || [] };
+      while (arr.length && !arr[arr.length - 1]) arr.pop();
+      if (arr.length) map[topic] = arr; else delete map[topic];
+      setSetting('hk_uni_coltypes', JSON.stringify(map));
+    }
+    function uniSplitOpts(str) { return String(str || '').split(/[,，\n]/).map(x => x.trim()).filter(Boolean).filter((x, i, a) => a.indexOf(x) === i).slice(0, 30); }
+    function uniIsOn(v) { return /^(o|true|1|v|✔|✓|ㅇ)$/i.test(String(v || '').trim()); }
+    function changeUniColType(k, sel) {
+      const topic = document.getElementById('uniTopicSelector').value; if (!topic) return;
+      const cur = uniColType(topic, k), t = sel.value;
+      const hasData = uniData.records.some(r => r.topic === topic && r.cells && String(r.cells[k] || '').trim());
+      if (hasData && !confirm('이 칸에 이미 기록이 있어요.\n유형을 바꿔도 기록은 지워지지 않지만, ' + (t === 'check' ? "체크 유형에서는 'O'로 적힌 것만 체크로 보여요." : (t === 'select' ? '드롭다운 보기에 없는 내용은 그대로 함께 보여요.' : '글로 그대로 보여요.')) + '\n바꿀까요?')) { sel.value = cur.t; return; }
+      let o = cur.o;
+      if (t === 'select' && !o.length) {
+        const v = prompt('드롭다운 보기를 쉼표(,)로 나눠 적어 주세요.\n예: 상, 중, 하', '상, 중, 하');
+        if (v === null) { sel.value = cur.t; return; }
+        o = uniSplitOpts(v);
+        if (!o.length) { alert('보기를 1개 이상 적어 주세요.'); sel.value = cur.t; return; }
+      }
+      setUniColType(topic, k, { t: t, o: o }); renderUniversal();
+    }
+    function saveUniOptions(k, input) {
+      const topic = document.getElementById('uniTopicSelector').value; if (!topic) return;
+      const o = uniSplitOpts(input.value);
+      if (!o.length) { alert('보기를 1개 이상 적어 주세요.'); input.value = uniColType(topic, k).o.join(', '); return; }
+      setUniColType(topic, k, { t: 'select', o: o }); renderUniversal();
+    }
+    function saveUniCellCheck(id, k, cb) {
+      const val = cb.checked ? 'O' : '';
+      const rec = uniData.records.find(r => r.id === id); const prev = rec ? rec.cells[k] : '';
+      if (rec) rec.cells[k] = val;
+      cb.nextElementSibling.textContent = cb.checked ? '☑' : '☐';
+      google.script.run.withFailureHandler(() => {
+        if (rec) rec.cells[k] = prev; cb.checked = !cb.checked; cb.nextElementSibling.textContent = cb.checked ? '☑' : '☐';
+        showStatus("⚠️ 저장에 실패했습니다. 다시 시도해 주세요.", "red");
+      }).updateChecklistField(id, 'c' + (k + 1), val);
+    }
+    let uniFlashCol = -1;
+
     function changeUniCols(delta) {
       const topic = document.getElementById('uniTopicSelector').value; if (!topic) return;
       const cur = uniTopicCols(topic), max = uniData.maxCols || 20, next = cur + delta;
@@ -4311,7 +4377,8 @@ function cancelEditLink() {
         if (hasData && !confirm("마지막 칸에 기록이 있습니다.\n칸을 줄여도 기록은 남아 있고, 다시 늘리면 보입니다.\n줄일까요?")) return;
       }
       if (!uniData.topicCols) uniData.topicCols = {};
-      uniData.topicCols[topic] = next; renderUniversal();
+      uniData.topicCols[topic] = next; uniFlashCol = delta > 0 ? next - 1 : -1; renderUniversal();
+      showStatus(delta > 0 ? '➕ 칸을 하나 늘렸어요 (맨 오른쪽 ' + next + '번째 칸)' : '➖ 마지막 칸을 숨겼어요', 'green');
       google.script.run.withFailureHandler(() => {
         uniData.topicCols[topic] = cur; renderUniversal(); showStatus("⚠️ 칸 수 저장에 실패했습니다.", "red");
       }).setChecklistCols(topic, next);
@@ -4344,7 +4411,7 @@ function cancelEditLink() {
       }
       emptyMsg.style.display = 'none'; main.style.display = 'block'; delBtn.style.display = 'inline-block';
       const n = uniTopicCols(topic); const headers = (uniData.headers || []).slice(0, n);
-      document.getElementById('uniColsLabel').textContent = '자유 기록 칸 ' + n + '개';
+      document.getElementById('uniColsLabel').textContent = '기록 칸 ' + n + '개';
       const rows = uniData.records.filter(r => r.topic === topic);
       document.getElementById('uniTitle').textContent = '📝 ' + topic + (rows.length ? '  (' + rows[0].date + ')' : '');
 
@@ -4352,12 +4419,18 @@ function cancelEditLink() {
       let th = '<tr><th style="width:50px;">번호</th><th style="width:90px;">이름</th><th style="width:56px;">체크</th>';
       for (let k = 0; k < n; k++) {
         const hv = uniHeaderName(topic, k);
-        th += '<th style="min-width:110px;"><input type="text" class="uni-head-input" value="' + escapeHtml(hv) + '" placeholder="제목 입력" maxlength="30" onkeydown="if(event.key===\'Enter\'){event.preventDefault();this.blur();}" onchange="saveUniHeader(' + k + ', this)"><div class="uni-head-print">' + escapeHtml(hv) + '</div></th>';
+        const ct = uniColType(topic, k);
+        th += '<th class="' + (k === uniFlashCol ? 'uni-col-new' : '') + '" style="min-width:' + (ct.t === 'check' ? 90 : 120) + 'px;"><input type="text" class="uni-head-input" value="' + escapeHtml(hv) + '" placeholder="제목 입력" maxlength="30" onkeydown="if(event.key===\'Enter\'){event.preventDefault();this.blur();}" onchange="saveUniHeader(' + k + ', this)"><div class="uni-head-print">' + escapeHtml(hv) + '</div>'
+          + '<div class="uni-th-tools"><select class="uni-type-sel" title="칸 유형" onchange="changeUniColType(' + k + ', this)">' + UNI_TYPES.map(x => '<option value="' + x[0] + '"' + (x[0] === ct.t ? ' selected' : '') + '>' + x[1] + '</option>').join('') + '</select></div>'
+          + (ct.t === 'select' ? '<input type="text" class="uni-opt-input" value="' + escapeHtml(ct.o.join(', ')) + '" placeholder="보기: 상, 중, 하" title="드롭다운 보기 (쉼표로 나눠 적기)" onkeydown="if(event.key===\'Enter\'){event.preventDefault();this.blur();}" onchange="saveUniOptions(' + k + ', this)">' : '')
+          + '</th>';
       }
       th += '<th style="min-width:150px;">비고</th><th style="width:50px;">삭제</th></tr>';
       document.getElementById('uniThead').innerHTML = th;
-      document.getElementById('uniTable').style.minWidth = (460 + n * 90) + 'px';
+      let colW = 0; for (let k = 0; k < n; k++) colW += uniColType(topic, k).t === 'check' ? 90 : 140;
+      document.getElementById('uniTable').style.minWidth = (460 + colW) + 'px';
 
+      const colTypes = []; for (let k = 0; k < n; k++) colTypes.push(uniColType(topic, k));
       let html = '';
       rows.forEach((r, idx) => {
         const id = escapeHtml(r.id);
@@ -4367,7 +4440,16 @@ function cancelEditLink() {
           + '<td><input type="checkbox" class="uni-cb" ' + (r.checked ? 'checked' : '') + ' onchange="toggleUniRow(\'' + id + '\', this)"><span class="uni-print-mark">' + (r.checked ? '☑' : '☐') + '</span></td>';
         for (let k = 0; k < n; k++) {
           const v = (r.cells && r.cells[k]) || '';
-          html += '<td><input type="text" class="uni-note-input uni-cell-input" value="' + escapeHtml(v) + '" maxlength="500" onkeydown="uniKeyNav(event, this)" onchange="saveUniField(\'' + id + '\', \'c' + (k + 1) + '\', this)"><div class="uni-print-note">' + escapeHtml(v) + '</div></td>';
+          const ct = colTypes[k];
+          if (ct.t === 'check') {
+            const on = uniIsOn(v);
+            html += '<td><input type="checkbox" class="uni-cb" ' + (on ? 'checked' : '') + ' onchange="saveUniCellCheck(\'' + id + '\', ' + k + ', this)"><span class="uni-print-mark">' + (on ? '☑' : '☐') + '</span>' + (v && !on ? '<div style="font-size:.75em; color:#94a3b8;">' + escapeHtml(v) + '</div>' : '') + '</td>';
+          } else if (ct.t === 'select') {
+            const opts = ct.o.slice(); if (v && opts.indexOf(v) === -1) opts.push(v);
+            html += '<td><select class="uni-cell-select" onchange="saveUniField(\'' + id + '\', \'c' + (k + 1) + '\', this)"><option value="">-</option>' + opts.map(o => '<option value="' + escapeHtml(o) + '"' + (o === v ? ' selected' : '') + '>' + escapeHtml(o) + '</option>').join('') + '</select><div class="uni-print-note">' + escapeHtml(v) + '</div></td>';
+          } else {
+            html += '<td><input type="text" class="uni-note-input uni-cell-input" value="' + escapeHtml(v) + '" maxlength="500" onkeydown="uniKeyNav(event, this)" onchange="saveUniField(\'' + id + '\', \'c' + (k + 1) + '\', this)"><div class="uni-print-note">' + escapeHtml(v) + '</div></td>';
+          }
         }
         html += '<td style="text-align:left;"><input type="text" class="uni-note-input uni-cell-input" value="' + escapeHtml(r.note) + '" placeholder="비고" maxlength="500" onkeydown="uniKeyNav(event, this)" onchange="saveUniField(\'' + id + '\', \'note\', this)"><div class="uni-print-note">' + escapeHtml(r.note) + '</div></td>'
           + '<td><button class="btn-del-rec" onclick="delUniRow(\'' + id + '\')">✖</button></td></tr>';
@@ -4375,6 +4457,11 @@ function cancelEditLink() {
       if (!rows.length) html = '<tr><td colspan="' + (n + 5) + '" style="color:#94a3b8;">항목이 없습니다.</td></tr>';
       document.getElementById('uniTableBody').innerHTML = html;
       updateUniProgress();
+      if (uniFlashCol >= 0) {
+        const thNew = document.querySelector('#uniThead th.uni-col-new'); const sc = document.querySelector('#uniMain .uni-scroll');
+        if (thNew && sc) sc.scrollLeft = Math.max(0, thNew.offsetLeft + thNew.offsetWidth - sc.clientWidth + 60);
+        uniFlashCol = -1;
+      }
     }
 
     // Enter 를 누르면 저장하고 바로 아래 줄의 같은 칸으로 이동
@@ -4434,7 +4521,27 @@ function cancelEditLink() {
       }).withFailureHandler(() => { if (tr) tr.style.opacity = '1'; showStatus("⚠️ 삭제에 실패했습니다.", "red"); }).deleteUniversalRecord(id);
     }
 
+    let uniBuild = [];
+    function uniBuildRender() {
+      const box = document.getElementById('uniColBuild');
+      box.innerHTML = uniBuild.map((c, i) => '<div class="uni-colbuild-row">'
+        + '<input type="text" maxlength="30" placeholder="' + (i + 1) + '번째 칸 머리글 (예: 제출)" value="' + escapeHtml(c.h) + '" oninput="uniBuild[' + i + '].h=this.value">'
+        + '<select onchange="uniBuild[' + i + '].t=this.value; uniBuildRender();">' + UNI_TYPES.map(x => '<option value="' + x[0] + '"' + (x[0] === c.t ? ' selected' : '') + '>' + x[1] + '</option>').join('') + '</select>'
+        + '<button type="button" title="이 칸 빼기" onclick="uniBuildRemove(' + i + ')">✖</button>'
+        + (c.t === 'select' ? '<input type="text" class="uni-cb-opts" placeholder="드롭다운 보기를 쉼표로: 상, 중, 하" value="' + escapeHtml(c.o) + '" oninput="uniBuild[' + i + '].o=this.value">' : '')
+        + '</div>').join('');
+    }
+    function uniBuildAdd() {
+      if (uniBuild.length >= (uniData.maxCols || 20)) { alert('칸은 최대 ' + (uniData.maxCols || 20) + '개까지 만들 수 있어요.'); return; }
+      uniBuild.push({ h: '', t: 'check', o: '' }); uniBuildRender();
+      const ins = document.querySelectorAll('#uniColBuild .uni-colbuild-row > input[type=text]:first-child'); if (ins.length) ins[ins.length - 1].focus();
+    }
+    function uniBuildRemove(i) {
+      if (uniBuild.length <= 1) { alert('칸은 최소 1개는 있어야 해요.'); return; }
+      uniBuild.splice(i, 1); uniBuildRender();
+    }
     function openUniModal() {
+      uniBuild = [{ h: '', t: 'check', o: '' }]; uniBuildRender();
       document.getElementById('uniNewName').value = ''; document.getElementById('uniNewDate').value = getTodayStr();
       document.getElementById('uniModal').style.display = 'flex'; document.getElementById('uniNewName').focus();
     }
@@ -4444,11 +4551,20 @@ function cancelEditLink() {
       const name = document.getElementById('uniNewName').value.trim(); const date = document.getElementById('uniNewDate').value || getTodayStr();
       if (!name) { alert("주제 이름을 입력해 주세요."); return; }
       if (uniData.topics.indexOf(name) !== -1) { alert("이미 같은 이름의 체크리스트가 있습니다."); return; }
+      const cols = uniBuild.map(c => ({ h: String(c.h || '').trim(), t: c.t, o: c.t === 'select' ? uniSplitOpts(c.o) : [] }));
+      const badSel = cols.findIndex(c => c.t === 'select' && !c.o.length);
+      if (badSel !== -1) { alert((badSel + 1) + '번째 칸(드롭다운)의 보기를 쉼표로 나눠 적어 주세요.\n예: 상, 중, 하'); return; }
       const btn = document.getElementById('btnUniCreate'); btn.innerText = "생성 중...⏳"; btn.disabled = true;
       const restore = () => { btn.innerText = "생성하기"; btn.disabled = false; };
       try {
         google.script.run.withSuccessHandler(() => {
+          // 머리글·유형은 설정에, 칸 수는 체크리스트 시트에 저장
+          const hm = uniHeaderMap(); hm[name] = cols.map(c => c.h);
+          const tm = uniTypeMap(); tm[name] = cols.map(c => (c.t === 'text' ? null : { t: c.t, o: c.o }));
+          setSettings({ hk_uni_headers: JSON.stringify(hm), hk_uni_coltypes: JSON.stringify(tm) });
+          google.script.run.withSuccessHandler(() => {}).withFailureHandler(() => {}).setChecklistCols(name, cols.length);
           google.script.run.withSuccessHandler(data => {
+            if (data && data.topicCols) data.topicCols[name] = cols.length;
             uniData = data || { topics: [], records: [], headers: [], topicCols: {}, maxCols: 20 }; restore(); closeUniModal(); buildUniSelector(name); showStatus("✅ 새 체크리스트가 만들어졌습니다.", "green");
           }).withFailureHandler(() => { restore(); closeUniModal(); loadUniversal(true); }).getUniversalData();
         }).withFailureHandler(err => { restore(); alert("⚠️ " + (err && err.message ? err.message : err)); }).createChecklist(name, date);
@@ -4463,7 +4579,7 @@ function cancelEditLink() {
       if (!confirm("⚠ 체크리스트 [" + topic + "] 전체를 삭제하시겠습니까?\n모든 기록이 함께 삭제되며 복구할 수 없습니다.")) return;
       showStatus("삭제 중...", "yellow");
       google.script.run.withSuccessHandler(() => {
-        uniData.records = uniData.records.filter(r => r.topic !== topic); uniData.topics = uniData.topics.filter(t => t !== topic); try { const hm = uniHeaderMap(); if (hm[topic]) { delete hm[topic]; setSetting('hk_uni_headers', JSON.stringify(hm)); } } catch (e) {}
+        uniData.records = uniData.records.filter(r => r.topic !== topic); uniData.topics = uniData.topics.filter(t => t !== topic); try { const hm = uniHeaderMap(); if (hm[topic]) { delete hm[topic]; setSetting('hk_uni_headers', JSON.stringify(hm)); } const tm = uniTypeMap(); if (tm[topic]) { delete tm[topic]; setSetting('hk_uni_coltypes', JSON.stringify(tm)); } } catch (e) {}
         buildUniSelector(''); showStatus("🗑️ 체크리스트가 삭제되었습니다.", "green");
       }).withFailureHandler(err => showStatus("⚠️ " + (err && err.message ? err.message : err), "red")).deleteChecklist(topic);
     }
@@ -6304,6 +6420,8 @@ function saveUniEdit() {
     if (name !== oldTopic) { // 칸 제목도 새 주제 이름으로 옮김
       var map = uniHeaderMap();
       if (map[oldTopic]) { map[name] = map[oldTopic]; delete map[oldTopic]; setSetting('hk_uni_headers', JSON.stringify(map)); }
+      var tmap = uniTypeMap();
+      if (tmap[oldTopic]) { tmap[name] = tmap[oldTopic]; delete tmap[oldTopic]; setSetting('hk_uni_coltypes', JSON.stringify(tmap)); }
     }
     uniData = res || uniData; closeUniEdit(); buildUniSelector(name); showStatus('✅ 체크리스트를 수정했습니다.', 'green');
   }, function (msg) { restore(); alert('⚠️ ' + msg); });
