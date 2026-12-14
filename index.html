@@ -396,6 +396,23 @@
     /* --- 출결 --- */
     .btn-doc-status { border: none; padding: 6px 12px; border-radius: 999px; font-weight: 700; cursor: pointer; transition: .2s; }
     .doc-none { background: var(--pink); color: #c0405c; } .doc-done { background: var(--mint); color: #2f7a5f; }
+    .att-filter { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin: 0 0 10px; padding: 12px 14px; background: #fdf2f8; border: 2px solid #fbcfe8; border-radius: 18px; }
+    .att-filter .af-title { font-weight: 800; color: #be185d; margin-right: 4px; }
+    .att-filter select, .att-filter input { padding: 7px 11px; border: 2px solid var(--line); border-radius: 12px; outline: none; background: #fff; font: inherit; font-size: .92em; }
+    .att-filter select { width: auto; max-width: 160px; flex: 0 0 auto; }
+    .att-filter input[type="date"] { width: 140px; flex: 0 0 auto; }
+    .att-filter input[type="text"] { flex: 1; min-width: 150px; width: auto; }
+    .att-filter .af-reset { border: none; background: #64748b; color: #fff; padding: 7px 12px; border-radius: 12px; cursor: pointer; font: inherit; font-size: .9em; font-weight: 700; }
+    .att-sum { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin: 0 0 14px; }
+    .att-sum .as-label { font-weight: 800; color: #334155; margin-right: 2px; }
+    .att-chip { border: 2px solid transparent; border-radius: 999px; padding: 6px 13px; font: inherit; font-size: .92em; font-weight: 800; cursor: pointer; background: #f1f5f9; color: #334155; transition: .15s; }
+    .att-chip b { font-size: 1.08em; margin-left: 3px; }
+    .att-chip.on { border-color: currentColor; box-shadow: 0 2px 8px rgba(0,0,0,.08); }
+    .att-chip.c-abs { background: #fee2e2; color: #b91c1c; } .att-chip.c-ok { background: #fce7f3; color: #be185d; }
+    .att-chip.c-late { background: #fef3c7; color: #b45309; } .att-chip.c-early { background: #dbeafe; color: #1d4ed8; }
+    .att-chip.c-etc { background: #e2e8f0; color: #475569; } .att-chip.c-all { background: #fff; color: #334155; border-color: #e2e8f0; }
+    .att-chip.c-all.on { border-color: #334155; }
+    .att-chip:disabled { opacity: .45; cursor: default; }
 
     /* --- 인쇄/주간 알림 --- */
     .weekly-notice-wrap { margin-top: 20px; text-align: left; background: rgba(255,255,255,.92); padding: 18px; border-radius: var(--radius); box-shadow: var(--shadow); border: 2px solid var(--paper-border); }
@@ -1170,6 +1187,24 @@
           <button id="btnAttCancel" class="btn-add-rec" style="background:#64748b; display:none;" onclick="cancelAttEdit()">수정 취소</button>
         </div>
       </div>
+      <div class="att-filter no-print">
+        <span class="af-title">🔎 출결 조회</span>
+        <select id="attFStudent" onchange="attFilterSet('student', this.value)" title="학생별 조회"><option value="">👥 전체 학생</option></select>
+        <select id="attFStatus" onchange="attFilterSet('status', this.value)" title="유형별 조회">
+          <option value="">📋 전체 유형</option>
+          <option value="결석">결석</option>
+          <option value="출석인정결석">출석인정결석</option>
+          <option value="지각">지각</option>
+          <option value="조퇴">조퇴</option>
+          <option value="기타">기타</option>
+        </select>
+        <input type="date" id="attFFrom" onchange="attFilterSet('from', this.value)" title="이 날부터">
+        <span style="color:#94a3b8; font-weight:bold;">~</span>
+        <input type="date" id="attFTo" onchange="attFilterSet('to', this.value)" title="이 날까지">
+        <input type="text" id="attFQ" placeholder="사유·이름 검색 (예: 체험학습)" oninput="attFilterSet('q', this.value)">
+        <button class="af-reset" onclick="attFilterReset()">↺ 전체 보기</button>
+      </div>
+      <div id="attSummary" class="att-sum"></div>
       <table class="rec-table">
         <thead>
           <tr>
@@ -3497,7 +3532,63 @@
 
     function loadAtt() { let todayStr = getTodayStr(); if(!document.getElementById('attDate').value) document.getElementById('attDate').value = todayStr; if (cacheData.students) { setStudentDropdownAtt(cacheData.students); } else { showStatus("학생 명단을 불러오는 중...", "yellow"); google.script.run.withSuccessHandler(students => { cacheData.students = students; setStudentDropdownAtt(students); }).getStudents(); } calculateDays(); reloadAttTable(); }
 
-    function setStudentDropdownAtt(students) { let select = document.getElementById('attStudent'); select.innerHTML = '<option value="">- 학생 -</option>'; students.forEach(st => { let opt = document.createElement('option'); opt.value = st; opt.text = st; select.appendChild(opt); }); }
+    function setStudentDropdownAtt(students) { let select = document.getElementById('attStudent'); select.innerHTML = '<option value="">- 학생 -</option>'; students.forEach(st => { let opt = document.createElement('option'); opt.value = st; opt.text = st; select.appendChild(opt); }); attFillStudentFilter(); }
+
+    // 🔎 출결 조회(학생별·유형별·기간·검색) — 화면에서만 걸러 보여 주고, 기록은 바꾸지 않음
+    let attFilter = { student: '', status: '', from: '', to: '', q: '' };
+    const ATT_TYPES = [['결석', '결석', 'c-abs', '일'], ['출석인정결석', '출석인정', 'c-ok', '일'], ['지각', '지각', 'c-late', '회'], ['조퇴', '조퇴', 'c-early', '회'], ['기타', '기타', 'c-etc', '회']];
+    function attFillStudentFilter() {
+      let sel = document.getElementById('attFStudent'); if (!sel) return;
+      let names = (cacheData.students || []).slice();
+      (cacheData.attLogs || []).forEach(l => { if (l.student && !names.includes(l.student)) names.push(l.student); });
+      sel.innerHTML = '<option value="">👥 전체 학생</option>' + names.map(n => `<option value="${escapeHtml(n)}">${escapeHtml(n)}</option>`).join('');
+      if (attFilter.student && !names.includes(attFilter.student)) attFilter.student = '';
+      sel.value = attFilter.student;
+    }
+    function attFilterSet(key, val) { attFilter[key] = val; renderAttTable(cacheData.attLogs || []); }
+    function attFilterStatus(st) { attFilter.status = (attFilter.status === st) ? '' : st; document.getElementById('attFStatus').value = attFilter.status; renderAttTable(cacheData.attLogs || []); }
+    function attFilterReset() {
+      attFilter = { student: '', status: '', from: '', to: '', q: '' };
+      ['attFStudent', 'attFStatus', 'attFFrom', 'attFTo', 'attFQ'].forEach(id => { let el = document.getElementById(id); if (el) el.value = ''; });
+      renderAttTable(cacheData.attLogs || []);
+    }
+    function attMatch(l, ignoreStatus) {
+      let f = attFilter;
+      if (f.student && l.student !== f.student) return false;
+      if (!ignoreStatus && f.status && l.status !== f.status) return false;
+      let s = l.date || '', e = l.endDate || l.date || '';
+      if (f.from && e < f.from) return false;
+      if (f.to && s > f.to) return false;
+      if (f.q) { let q = f.q.trim().toLowerCase(); if (q && !(`${l.student} ${l.reason} ${l.status} ${l.doc}`.toLowerCase().includes(q))) return false; }
+      return true;
+    }
+    // 기간을 정해 조회하면, 여러 날 결석 중 그 기간 안에 든 평일만 셈
+    function attDaysIn(l) {
+      let full = parseInt(l.days) || 1, f = attFilter;
+      if (!l.endDate || l.endDate === l.date || (!f.from && !f.to)) return full;
+      let s = (f.from && f.from > l.date) ? f.from : l.date, e = (f.to && f.to < l.endDate) ? f.to : l.endDate;
+      if (s === l.date && e === l.endDate) return full;
+      let d = parseYmd(s), d2 = parseYmd(e), n = 0;
+      while (d <= d2) { let w = d.getDay(); if (w !== 0 && w !== 6) n++; d.setDate(d.getDate() + 1); }
+      return n;
+    }
+    function renderAttSummary(logs) {
+      let box = document.getElementById('attSummary'); if (!box) return;
+      let base = (logs || []).filter(l => attMatch(l, true));
+      let tot = {}, cnt = {};
+      base.forEach(l => { let k = ATT_TYPES.some(t => t[0] === l.status) ? l.status : '기타'; tot[k] = (tot[k] || 0) + attDaysIn(l); cnt[k] = (cnt[k] || 0) + 1; });
+      let f = attFilter, who = f.student ? `${f.student}` : '전체 학생';
+      let range = (f.from || f.to) ? ` · ${f.from || '처음'} ~ ${f.to || '지금'}` : '';
+      let q = f.q.trim() ? ` · "${f.q.trim()}" 검색` : '';
+      let html = `<span class="as-label">${escapeHtml(who)}${escapeHtml(range)}${escapeHtml(q)}</span>`;
+      html += `<button class="att-chip c-all ${!f.status ? 'on' : ''}" onclick="attFilterStatus('')">전체<b>${base.length}</b>건</button>`;
+      ATT_TYPES.forEach(([st, label, cls, unit]) => {
+        let n = tot[st] || 0;
+        let extra = (unit === '일' && cnt[st] && cnt[st] !== n) ? ` <span style="font-weight:600; opacity:.75;">(${cnt[st]}건)</span>` : '';
+        html += `<button class="att-chip ${cls} ${f.status === st ? 'on' : ''}" onclick="attFilterStatus('${st}')" ${n ? '' : 'disabled'}>${label}<b>${n}</b>${unit}${extra}</button>`;
+      });
+      box.innerHTML = html;
+    }
 
     function reloadAttTable(force = false) { 
       if (!force && cacheData.attLogs) { renderAttTable(cacheData.attLogs); return; }
@@ -3505,9 +3596,12 @@
       google.script.run.withSuccessHandler(logs => { cacheData.attLogs = logs; renderAttTable(logs); showStatus("출결 로딩 완료", "green"); }).getAttendance(); 
     }
 
-    function renderAttTable(logs) { 
+    function renderAttTable(allLogs) { 
       let tbody = document.getElementById('attTableBody'); 
-      if (!logs || logs.length === 0) { tbody.innerHTML = '<tr><td colspan="6" style="color:#94a3b8;">등록된 출결/결석 기록이 없습니다.</td></tr>'; return; } 
+      attFillStudentFilter(); renderAttSummary(allLogs);
+      if (!allLogs || allLogs.length === 0) { tbody.innerHTML = '<tr><td colspan="6" style="color:#94a3b8;">등록된 출결/결석 기록이 없습니다.</td></tr>'; return; } 
+      let logs = allLogs.filter(l => attMatch(l, false));
+      if (logs.length === 0) { tbody.innerHTML = '<tr><td colspan="6" style="color:#94a3b8;">조건에 맞는 기록이 없습니다. <button class="af-reset no-print" style="margin-left:6px;" onclick="attFilterReset()">↺ 전체 보기</button></td></tr>'; return; } 
       let html = ''; 
       logs.forEach(l => { 
         let statusColor = l.status === '결석' || l.status === '출석인정결석' ? '#ef4444' : (l.status === '지각' ? '#f59e0b' : '#3b82f6');
