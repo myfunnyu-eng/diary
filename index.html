@@ -574,6 +574,10 @@
 
     /* ===== 📝 체크리스트 (자유 기록 칸 확장) ===== */
     .uni-scroll { overflow-x: auto; }
+    /* 체크리스트 머리글 고정: 표 안에서 세로로 스크롤하고 머리글은 위에 붙어 있음 */
+    #uniMain .uni-scroll { overflow: auto; max-height: calc(100vh - 110px); overscroll-behavior: contain; border-radius: 14px; }
+    #uniMain #uniTable { margin-top: 0; border-collapse: separate; border-spacing: 0; }
+    #uniTable thead th { position: sticky; top: 0; z-index: 3; background: var(--main-soft); box-shadow: 0 3px 6px -3px rgba(60,90,120,.35); }
     #uniTable td { padding: 8px 6px; }
     .uni-cell-input { padding: 6px 8px; font-size: .95em; border-radius: 10px; min-width: 0; }
     .uni-head-input { width: 100%; box-sizing: border-box; padding: 6px 8px; font-size: .95em; font-weight: 700; text-align: center; border: 2px dashed var(--main); border-radius: 10px; background: #fff; color: var(--main-dark); outline: none; }
@@ -593,7 +597,9 @@
     @media print { body.printing .uni-th-tools, body.printing .uni-opt-input, body.printing .uni-cell-select { display: none !important; } }
     @media print { body.printing .uni-head-input { display: none !important; } body.printing .uni-head-print { display: block !important; } }
     @media print {
-      body.printing .uni-scroll { overflow: visible !important; }
+      body.printing .uni-scroll { overflow: visible !important; max-height: none !important; }
+      body.printing #uniTable thead th { position: static !important; box-shadow: none !important; }
+      body.printing #uniTable { border-collapse: collapse !important; }
       body.printing #uniTable { min-width: 0 !important; }
       body.printing #uniTable th, body.printing #uniTable td { font-size: .8em; padding: 3px 4px !important; }
       body.printing #uniTable td { height: 9mm; }
