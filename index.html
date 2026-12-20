@@ -24,6 +24,7 @@
   <script type="module" src="hk-firebase.js"></script>
   <script src="hk-install.js"></script>
   <script src="hk-budget-export.js"></script>
+  <script src="hk-sheet-io.js"></script>
   <link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard/dist/web/static/pretendard.css" />
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -829,6 +830,7 @@
     .dm-roles { display: flex; gap: 16px; flex-wrap: wrap; margin-bottom: 8px; font-weight: 700; color: var(--main-dark); }
     .dm-roles select { width: auto; margin: 0 0 0 6px; }
     .dm-toolbar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; }
+    .dm-xls { margin-left: auto; display: inline-flex; gap: 6px; flex-wrap: wrap; }
     .dm-toolbar input[type=number] { width: 64px; padding: 6px 8px; border: 2px solid var(--line); border-radius: 12px; }
     .dm-scroll { max-height: 62vh; overflow: auto; border: 2px solid var(--line); border-radius: 14px; background: #fff; }
     .dm-table { border-collapse: separate; border-spacing: 0; width: max-content; min-width: 100%; }
@@ -1549,6 +1551,11 @@
         <button type="button" class="btn-print-mini" style="background:var(--sky); color:#3d78a8;" data-act="col-add" id="dmColAddBtn">➕ 열 추가</button>
         <button type="button" class="btn-print-mini" style="background:#eef2f6; color:#64748b;" data-act="clear" id="dmClearBtn">🧹 새 학년 준비 (내용 비우기)</button>
         <button type="button" class="btn-print-mini" style="background:var(--sky); color:#3d78a8; display:none;" data-act="sync" id="dmSyncBtn">🔄 구글 캘린더에 반영</button>
+        <span class="dm-xls">
+          <button type="button" class="btn-print-mini" style="background:#e3f4e8; color:#1f7a45;" data-act="xls-down" title="지금 표를 엑셀 파일로 내려받아요">📥 엑셀로 내려받기</button>
+          <button type="button" class="btn-print-mini" style="background:#1f9d55; color:#fff;" data-act="xls-up" title="엑셀(.xlsx)·CSV 파일 내용으로 표를 바꿔요">📤 엑셀 파일 올리기</button>
+          <input type="file" id="dmXlsFile" accept=".xlsx,.csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/csv" hidden>
+        </span>
       </div>
       <div id="dmScroll" class="dm-scroll"><table id="dmTable" class="dm-table"></table></div>
       <div class="dm-savebar">
@@ -6024,9 +6031,9 @@ var TM_BOARD_CSS = `
 /* 화면은 {머리글, 행} 형태의 자료만 다룹니다. */
 var DM_TITLE = { roster: '👦 학생명부', lessons: '📚 교과차시', events: '🗓️ 학교행사' };
 var DM_HELP = {
-  roster: '한 줄이 학생 한 명입니다. <b>파란 칸(머리글)</b>은 해마다 자유롭게 고치고, 열을 더하거나 지울 수 있습니다. 노란 열이 앱에서 쓰는 <b>이름</b>입니다.<br>엑셀·구글시트에서 복사한 뒤 시작할 칸을 누르고 <b>Ctrl+V</b> 하면 여러 칸이 한 번에 들어갑니다. [저장하기]를 눌러야 반영됩니다.',
-  lessons: '<b>파란 칸 첫 줄</b>이 과목 이름이고(맨 왼쪽 열은 과목에서 제외), 아래로 차시 내용을 적습니다. 머리글 둘째 줄은 차시 목록에 나오지 않는 보조 칸(시수 등)입니다.<br>과목 위의 📝 를 누르면 한 과목의 차시를 한 번에 붙여넣을 수 있습니다. [저장하기]를 눌러야 반영됩니다.',
-  events: '한 줄이 일정 하나입니다. <b>날짜</b>는 2026-03-02 처럼 적습니다. 열 순서는 바꿀 수 없고, 회색 칸(캘린더ID·동기화)은 자동으로 채워집니다. 저장하면 날짜순으로 정렬됩니다.<br>[저장하기] 후 <b>[🔄 구글 캘린더에 반영]</b>을 눌러야 새 일정·수정한 일정이 캘린더에 올라갑니다. <b>삭제한 일정은 저장할 때 캘린더에서도 삭제</b>됩니다.'
+  roster: '한 줄이 학생 한 명입니다. <b>파란 칸(머리글)</b>은 해마다 자유롭게 고치고, 열을 더하거나 지울 수 있습니다. 노란 열이 앱에서 쓰는 <b>이름</b>입니다.<br>엑셀·구글시트에서 복사한 뒤 시작할 칸을 누르고 <b>Ctrl+V</b> 하면 여러 칸이 한 번에 들어갑니다. [저장하기]를 눌러야 반영됩니다.<br>📥 <b>엑셀로 내려받기</b> → 엑셀에서 고치고 → 📤 <b>엑셀 파일 올리기</b>로 한 번에 바꿀 수도 있습니다.',
+  lessons: '<b>파란 칸 첫 줄</b>이 과목 이름이고(맨 왼쪽 열은 과목에서 제외), 아래로 차시 내용을 적습니다. 머리글 둘째 줄은 차시 목록에 나오지 않는 보조 칸(시수 등)입니다.<br>과목 위의 📝 를 누르면 한 과목의 차시를 한 번에 붙여넣을 수 있습니다. [저장하기]를 눌러야 반영됩니다.<br>📥 <b>엑셀로 내려받기</b>로 받은 파일을 엑셀에서 고쳐 📤 <b>엑셀 파일 올리기</b>로 한 번에 바꿀 수 있습니다.',
+  events: '한 줄이 일정 하나입니다. <b>날짜</b>는 2026-03-02 처럼 적습니다. 열 순서는 바꿀 수 없고, 회색 칸(캘린더ID·동기화)은 자동으로 채워집니다. 저장하면 날짜순으로 정렬됩니다.<br>[저장하기] 후 <b>[🔄 구글 캘린더에 반영]</b>을 눌러야 새 일정·수정한 일정이 캘린더에 올라갑니다. <b>삭제한 일정은 저장할 때 캘린더에서도 삭제</b>됩니다.<br>📥 <b>엑셀로 내려받기</b>로 받은 파일을 엑셀에서 고쳐 📤 <b>엑셀 파일 올리기</b>로 한 번에 바꿀 수 있습니다.'
 };
 function dmLocked(m, c) { return m.key === 'events' && (c === 6 || c === 7); }
 var dm = { cur: 'roster', t: { roster: null, lessons: null, events: null }, busy: false, bulkCol: -1 };
@@ -6217,6 +6224,13 @@ function dmSwapColumns(a, b) {
 
 function dmAction(act, btn) {
   if (act === 'tab') { dmSelect(btn.dataset.key); return; }
+  if (act === 'xls-down') { dmExportExcel(); return; }
+  if (act === 'xls-up') {
+    var mm = dmModel(); if (!mm) return;
+    var f = document.getElementById('dmXlsFile'); f.value = '';
+    f.onchange = function () { if (f.files[0]) dmImportExcel(f.files[0]); };
+    f.click(); return;
+  }
   if (act === 'reload') {
     var cur = dmModel();
     if (cur && cur.dirty && !confirm('저장하지 않은 변경이 있습니다. 버리고 다시 불러올까요?')) return;
@@ -6281,6 +6295,92 @@ function dmAction(act, btn) {
     }
     dmTouch(); dmRender(); return;
   }
+}
+
+/* ---------- 엑셀 파일 내려받기 · 올리기 ---------- */
+function dmXlsName(key) { return { roster: '학생명부', lessons: '교과차시', events: '학교행사' }[key] || '표'; }
+function dmExportExcel() {
+  var m = dmModel(); if (!m) return;
+  if (!window.hkSheetIO) { alert('엑셀 기능 파일을 불러오지 못했어요. 새로고침해 주세요.'); return; }
+  var width = m.key === 'events' ? 6 : m.cols.length;
+  var grid = [m.cols.slice(0, width).map(function (c) { return c.h; })];
+  if (m.headerRows === 2) grid.push(m.cols.slice(0, width).map(function (c) { return c.s || ''; }));
+  var rows = m.rows.slice();
+  while (rows.length && !rows[rows.length - 1].v.some(function (v) { return String(v).trim(); })) rows.pop();
+  rows.forEach(function (r) { grid.push(r.v.slice(0, width)); });
+  var d = new Date(), stamp = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  var blob = hkSheetIO.write(grid, dmXlsName(m.key), m.headerRows);
+  var url = URL.createObjectURL(blob), a = document.createElement('a');
+  a.href = url; a.download = dmXlsName(m.key) + '_' + stamp + '.xlsx'; a.style.display = 'none';
+  document.body.appendChild(a); a.click();
+  setTimeout(function () { URL.revokeObjectURL(url); a.remove(); }, 4000);
+  showStatus('📥 ' + dmXlsName(m.key) + ' 엑셀 파일을 내려받았어요.' + (m.dirty ? ' (저장하지 않은 변경도 들어 있어요)' : ''), 'green');
+}
+function dmImportExcel(file) {
+  var m = dmModel(); if (!m) return;
+  if (!window.hkSheetIO) { alert('엑셀 기능 파일을 불러오지 못했어요. 새로고침해 주세요.'); return; }
+  var key = m.key, H = m.headerRows;
+  showStatus('파일을 읽는 중...', 'yellow');
+  hkSheetIO.read(file).then(function (grid) {
+    if (dm.cur !== key || dmModel() !== m) return;
+    // 머리글 줄 수: 앱에서 내려받은 파일은 앱과 같고, 직접 만든 파일은 1줄일 수 있음
+    var FH = H;
+    if (H === 2 && grid.length > 1) {
+      var c0 = String(grid[1][0] || '').trim();
+      if (key === 'events' && /^\d{4}[-.\/]\d{1,2}[-.\/]\d{1,2}\.?$/.test(c0)) FH = 1;
+      if (key === 'lessons' && /^\d+\s*(차시)?$/.test(c0)) FH = 1;
+    }
+    if (grid.length <= FH) throw new Error('파일에 머리글 아래 내용이 없어요.');
+    var width = grid[0].length;
+    if (key === 'events') {
+      width = 6;
+      var badDate = grid.slice(FH).filter(function (r) { return String(r[0] || '').trim() && !/^\d{4}-\d{1,2}-\d{1,2}$/.test(String(r[0]).trim().replace(/[.\/]/g, '-').replace(/-$/, '')); }).length;
+      if (badDate && !confirm('날짜 칸이 2026-03-02 모양이 아닌 줄이 ' + badDate + '개 있어요. 그래도 불러올까요?')) { showStatus('불러오기를 그만두었어요.', 'red'); return; }
+    }
+    if (width > 60 || grid.length - FH > 2000) throw new Error('자료가 너무 커요. (열 60개, 행 2000개까지)');
+    var dataN = grid.length - FH;
+    var msg = '"' + file.name + '" 파일의 내용으로 ' + DM_TITLE[key] + ' 표를 바꿉니다.\n\n'
+      + '· 머리글 ' + FH + '줄 + 내용 ' + dataN + '줄' + (key === 'events' ? '' : ' × ' + width + '칸') + '\n'
+      + '· 지금 표의 내용은 파일 내용으로 바뀌어요.\n'
+      + '· [💾 저장하기]를 눌러야 실제로 반영돼요. (그 전엔 [다시 불러오기]로 취소 가능)\n\n계속할까요?';
+    if (!confirm(msg)) { showStatus('불러오기를 그만두었어요.', 'red'); return; }
+    // 열 수 맞추기 (학교행사는 6칸 고정, 뒤 2칸은 자동)
+    if (key !== 'events') {
+      while (m.cols.length < width) { if (!dmAddColumn()) return; }
+      if (m.cols.length > width) {
+        var removed = m.cols.splice(width);
+        m.rows.forEach(function (r) { r.v.splice(width); });
+        if (removed.indexOf(m.nameCol) !== -1) m.nameCol = null;
+        if (removed.indexOf(m.genderCol) !== -1) m.genderCol = null;
+      }
+    }
+    for (var c = 0; c < width; c++) {
+      m.cols[c].h = String(grid[0][c] || '').replace(/\n/g, ' ');
+      if (FH === 2) m.cols[c].s = String(grid[1][c] || '').replace(/\n/g, ' ');
+    }
+    var data = grid.slice(FH);
+    data.forEach(function (line, i) {
+      if (i >= m.rows.length) m.rows.push(dmBlankRow(m));
+      var r = m.rows[i];
+      for (var c2 = 0; c2 < width; c2++) {
+        var v = String(line[c2] == null ? '' : line[c2]);
+        if (key === 'events' && c2 === 0) v = v.trim().replace(/[.\/]/g, '-').replace(/-$/, '').replace(/^(\d{4})-(\d{1,2})-(\d{1,2})$/, function (_, y, mo, d) { return y + '-' + mo.padStart(2, '0') + '-' + d.padStart(2, '0'); });
+        r.v[c2] = v;
+      }
+    });
+    m.rows.splice(data.length);
+    if (!m.rows.length) m.rows.push(dmBlankRow(m));
+    if (key === 'roster') {
+      var find = function (re) { for (var k = 0; k < m.cols.length; k++) if (re.test(String(m.cols[k].h).trim())) return m.cols[k]; return null; };
+      m.nameCol = find(/^(이름|성명|학생\s*이름|학생명|name)$/i) || m.nameCol || find(/이름|성명/);
+      m.genderCol = find(/^(성별|남녀|gender|sex)$/i) || m.genderCol;
+    }
+    dmTouch(); dmRender();
+    showStatus('📤 파일을 불러왔어요 (' + dataN + '줄). 확인한 뒤 💾 저장하기를 눌러 주세요.', 'green');
+    if (key === 'roster' && !m.nameCol) alert("이름 열을 찾지 못했어요. 표 위의 '이름 열'에서 골라 주세요.");
+  }).catch(function (e) {
+    alert('⚠️ 파일을 불러오지 못했어요.\n' + (e && e.message || e)); showStatus('파일을 불러오지 못했어요.', 'red');
+  });
 }
 
 /* ---------- 붙여넣기 (엑셀·시트의 탭 구분 글자) ---------- */
