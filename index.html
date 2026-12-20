@@ -215,6 +215,19 @@
 
     /* 할 일 고도화 & 언젠가 할 일 */
     .todo-subtabs { display: flex; gap: 6px; }
+    /* ✅ 할 일 관리 상자: 산호빛으로 눈에 띄게 */
+    .daily-card.todo-card { background: linear-gradient(160deg, #fff4ec 0%, #ffe9dc 100%); border: 2.5px solid #f6a98a; box-shadow: 0 10px 24px -12px rgba(232,110,74,.45), var(--shadow); position: relative; }
+    .daily-card.todo-card::before { content: ''; position: absolute; left: 18px; right: 18px; top: -2.5px; height: 6px; border-radius: 0 0 6px 6px; background: linear-gradient(90deg, #ff8a65, #ffb26b); }
+    .todo-card .daily-card-head { border-bottom-color: #f6c3ad; }
+    .todo-card .daily-card-head h4 { color: #d9573a; }
+    .todo-card .todo-subtab { background: #fff; border-color: #f6c3ad; color: #b5664c; }
+    .todo-card .todo-subtab.active { background: #ff7f5c; border-color: #e8613f; color: #fff; }
+    .todo-card .todo-input-wrap { background: rgba(255,255,255,.7); border-color: #f6c3ad; }
+    .todo-card .todo-input, .todo-card .todo-prio-sel, .todo-card .todo-tag-inp { border-color: #f8d2c2; }
+    .todo-card .todo-input:focus { border-color: #ff8a65; }
+    .todo-card .btn-add-todo { background: #ff7f5c; }
+    .todo-card .btn-add-todo:hover { background: #ec6440; }
+    .todo-card .todo-item { border-bottom-color: #f6cdbb; }
     .todo-subtab { border: 2px solid var(--line); background: #f8fafc; color: var(--ink-soft); border-radius: 999px; padding: 5px 12px; font-weight: 700; font-size: .85em; cursor: pointer; }
     .todo-subtab.active { background: var(--main); color: #fff; border-color: var(--main-dark); }
     .todo-input-wrap { display: flex; flex-direction: column; gap: 8px; margin-bottom: 10px; background: #f7fafc; padding: 10px; border-radius: 14px; border: 1.5px dashed var(--line); }
@@ -896,7 +909,7 @@
         <div id="dailyTomorrowSchedule" class="tomorrow-mini"></div>
       </div>
 
-      <div class="daily-card">
+      <div class="daily-card todo-card">
         <div class="daily-card-head">
           <h4>✅ 할 일 관리</h4>
           <div class="todo-subtabs">
