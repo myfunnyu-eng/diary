@@ -375,7 +375,124 @@ var CACHE_CHUNK = 30000;        // 한글(3바이트) 기준 100KB 제한을 넘
 var CACHE_MAX_CHARS = 400000;   // 이보다 큰 시트는 캐시하지 않고 매번 직접 읽음
 var CACHED_SHEETS = ['주간/일일기록_DB', '알림장_DB', '학교행사', '교과차시', '학생명부', '할일_DB', '관찰일지_DB', '교무메모_DB', '출결_DB', '설정_DB', '기본시간표', '범용기록_DB', 'AI평가_DB', '예산장부_DB', '스마트메모_DB', '일일수업변경_DB', '안내_DB', '업무_DB'];
 var SETTING_KEYS = ['hk_subj_colors', 'hk_theme_color', 'hk_theme_bg', 'hk_menu_title_color', 'hk_warehouse_url', 'hk_warehouse_links', 'hk_api_key', 'hk_uni_headers', 'hk_ai_cols', 'hk_ai_headers',
-  'hk_timer_presets', 'hk_timer_groups', 'hk_timer_alarms', 'hk_timer_sound', 'hk_timer_cycle', 'hk_roster_cols', 'hk_tab_order', 'hk_body_font', 'hk_uni_coltypes', 'hk_period_memos'];
+  'hk_timer_presets', 'hk_timer_groups', 'hk_timer_alarms', 'hk_timer_sound', 'hk_timer_cycle', 'hk_roster_cols', 'hk_tab_order', 'hk_body_font', 'hk_uni_coltypes', 'hk_period_memos', 'hk_years'];
+
+/* ===== 📅 학년도 =====
+ * hk_years 설정: { base: 2026, switch: { "2027": "2027-03-01" } }
+ *  - base 학년도의 자료는 원래 시트 이름(학생명부·교과차시·기본시간표·AI평가_DB)을 그대로 씀
+ *  - 다른 학년도는 '학생명부_2027' 처럼 뒤에 학년도를 붙인 시트
+ *  - 학년도 Y는 switch[Y](기본 Y-03-01)부터 시작
+ *  - 화면에서 withYear(y)로 부르면 CTX_YEAR_에 담겨 그 호출 동안 쓰임. 날짜가 있는 함수는 날짜의 학년도를 씀 */
+var CTX_YEAR_ = null;
+var YEAR_SHEETS_ = ['학생명부', '교과차시', '기본시간표', 'AI평가_DB'];
+function hkSetCtxYear(y) { CTX_YEAR_ = (y && !isNaN(Number(y))) ? Number(y) : null; return CTX_YEAR_; }
+function yearsConf_() {
+  var c = {};
+  try { c = JSON.parse(getSettings()['hk_years'] || '{}') || {}; } catch (e) { c = {}; }
+  if (!c.switch || typeof c.switch !== 'object') c.switch = {};
+  if (!c.base) {
+    var t = Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyy-MM-dd');
+    var y = Number(t.slice(0, 4)); c.base = t.slice(5) >= '03-01' ? y : y - 1;
+  }
+  c.base = Number(c.base);
+  return c;
+}
+function yearSwitch_(y, conf) { conf = conf || yearsConf_(); return conf.switch[String(y)] || (y + '-03-01'); }
+function schoolYearOf_(dateStr, conf) {
+  conf = conf || yearsConf_();
+  var d = toDateStr(dateStr) || String(dateStr || '');
+  var y = Number(d.slice(0, 4));
+  if (!y) return null;
+  if (d >= yearSwitch_(y + 1, conf)) return y + 1;
+  return d >= yearSwitch_(y, conf) ? y : y - 1;
+}
+function todayYear_() { return schoolYearOf_(Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyy-MM-dd')); }
+function ctxYear_() { return CTX_YEAR_ || todayYear_(); }
+function yearRange_(y) { var conf = yearsConf_(); return { start: yearSwitch_(y, conf), end: yearSwitch_(y + 1, conf) }; } // end는 포함하지 않음
+function inCtxYear_(dateStr) { var d = toDateStr(dateStr) || String(dateStr || ''); if (!d) return true; var r = yearRange_(ctxYear_()); return d >= r.start && d < r.end; }
+function ySheet_(base, year) {
+  var y = Number(year || ctxYear_());
+  return y === yearsConf_().base ? base : base + '_' + y;
+}
+// 날짜가 있는 함수: 그 날짜의 학년도로 실행
+function atDateYear_(dateStr, fn) {
+  var prev = CTX_YEAR_; var y = schoolYearOf_(dateStr);
+  if (y) CTX_YEAR_ = y;
+  try { return fn(); } finally { CTX_YEAR_ = prev; }
+}
+
+// 머리글만 있는(내용 없는) 시트인가
+function yearSheetBlank_(sh, base) {
+  if (!sh) return true;
+  var lr = sh.getLastRow(), lc = sh.getLastColumn();
+  if (lr < 1 || lc < 1) return true;
+  var v = sh.getRange(1, 1, lr, lc).getValues();
+  var from = base === '기본시간표' ? 1 : (base === '교과차시' ? 2 : 1);
+  for (var r = from; r < v.length; r++) for (var c = (base === '기본시간표' ? 1 : 0); c < v[r].length; c++) if (String(v[r][c] === null || v[r][c] === undefined ? '' : v[r][c]).trim()) return false;
+  return true;
+}
+
+// 학년도 목록: 자료가 있는 학년도 + 오늘 학년도 + 다음 학년도
+function getYearsInfo() {
+  var conf = yearsConf_(), ss = SpreadsheetApp.getActiveSpreadsheet(), set = {};
+  set[conf.base] = true;
+  ss.getSheets().forEach(function (sh) {
+    var m = /^(학생명부|교과차시|기본시간표|AI평가_DB)_(\d{4})$/.exec(sh.getName());
+    if (m) set[Number(m[2])] = true;
+  });
+  var ty = todayYear_(); set[ty] = true; set[ty + 1] = true;
+  Object.keys(conf.switch).forEach(function (y) { set[Number(y)] = true; });
+  var years = Object.keys(set).map(Number).sort();
+  var made = {};
+  years.forEach(function (y) {
+    made[y] = y === conf.base || ['학생명부', '교과차시', '기본시간표'].some(function (b) { return !yearSheetBlank_(ss.getSheetByName(b + '_' + y), b); });
+  });
+  return { base: conf.base, today: ty, years: years, made: made,
+           switches: years.reduce(function (o, y) { o[y] = yearSwitch_(y, conf); return o; }, {}) };
+}
+
+// 새 학년도 만들기: copy = { roster: bool, lessons: bool, timetable: bool }, from = 복사해 올 학년도
+function createSchoolYear(year, switchDate, copy, from) {
+  year = Number(year); from = Number(from || (year - 1)); copy = copy || {};
+  if (!year || year < 2000 || year > 2100) throw new Error('학년도를 확인해 주세요.');
+  var sw = toDateStr(switchDate) || (year + '-03-01');
+  if (Number(sw.slice(0, 4)) !== year && Number(sw.slice(0, 4)) !== year - 1) throw new Error('넘어가는 날은 ' + (year - 1) + '년 또는 ' + year + '년 날짜여야 해요.');
+  return withLock_(function () {
+    var conf = yearsConf_();
+    if (year === conf.base) throw new Error(year + '학년도는 이미 있어요.');
+    var ss = SpreadsheetApp.getActiveSpreadsheet(), done = [];
+    // 넘어가는 날 저장 (3월 1일이면 기본값이라 지움)
+    if (sw === year + '-03-01') delete conf.switch[String(year)]; else conf.switch[String(year)] = sw;
+    setSettingsRaw_({ hk_years: JSON.stringify({ base: conf.base, switch: conf.switch }) });
+    var items = [['roster', '학생명부'], ['lessons', '교과차시'], ['timetable', '기본시간표']];
+    items.forEach(function (it) {
+      var target = ySheet_(it[1], year);
+      var existing = ss.getSheetByName(target);
+      if (existing && !yearSheetBlank_(existing, it[1])) { done.push(it[1] + ' (이미 입력됨)'); return; }
+      if (existing) { if (!copy[it[0]]) { done.push(it[1] + ' 새로'); return; } ss.deleteSheet(existing); }
+      if (copy[it[0]]) {
+        var src = ss.getSheetByName(ySheet_(it[1], from));
+        if (src) { var cp = src.copyTo(ss); cp.setName(target); done.push(it[1] + ' 복사'); return; }
+      }
+      // 새로(백지): 머리글만
+      var sh = ss.insertSheet(target);
+      if (it[0] === 'roster') {
+        var srcR = ss.getSheetByName(ySheet_('학생명부', from));
+        var head = (srcR && srcR.getLastColumn()) ? srcR.getRange(1, 1, 1, srcR.getLastColumn()).getValues()[0] : ['학년', '반', '번호', '이름', '성별'];
+        sh.getRange(1, 1, 1, head.length).setValues([head]);
+      } else if (it[0] === 'lessons') {
+        var srcL = ss.getSheetByName(ySheet_('교과차시', from));
+        var lh = (srcL && srcL.getLastColumn()) ? srcL.getRange(1, 1, 1, srcL.getLastColumn()).getValues()[0] : ['차시', '국어', '수학', '사회', '과학'];
+        sh.getRange(1, 1, 2, lh.length).setValues([lh, lh.map(function () { return ''; })]);
+      } else {
+        sh.getRange('B1:F1').setValues([['월', '화', '수', '목', '금']]);
+        sh.getRange('A2:A7').setValues([['1교시'], ['2교시'], ['3교시'], ['4교시'], ['5교시'], ['6교시']]);
+      }
+      done.push(it[1] + ' 새로');
+    });
+    return { success: true, done: done, info: getYearsInfo() };
+  }, ['설정_DB', ySheet_('학생명부', year), ySheet_('교과차시', year), ySheet_('기본시간표', year)]);
+}
 
 // 쓰기 함수 공통 락. dropNames 에 적은 시트의 캐시는 쓰기 직후(락 해제 전) 비움
 function withLock_(fn, dropNames) {
@@ -445,6 +562,7 @@ function cacheDrop_(key) {
 function dropSheetCache_(name) {
   cacheDrop_(CACHE_PREFIX + name);
   if (name === '기본시간표') cacheDrop_(CACHE_PREFIX + 'base');
+  else if (/^기본시간표_\d{4}$/.test(name)) cacheDrop_(CACHE_PREFIX + 'base' + name.slice(5));
 }
 
 // 메뉴: 캐시 비우기
@@ -560,7 +678,10 @@ function getSettings() {
 }
 
 function saveSettingsBulk(obj) {
-  return withLock_(function () {
+  return withLock_(function () { return saveSettingsBulkCore_(obj); }, ['설정_DB']);
+}
+function saveSettingsBulkCore_(obj) {
+  {
     var sheet = initSettingsDB();
     var lr = sheet.getLastRow();
     var rows = lr >= 2 ? sheet.getRange(2, 1, lr - 1, 1).getValues() : [];
@@ -577,8 +698,9 @@ function saveSettingsBulk(obj) {
       sheet.getRange(r, 2).setNumberFormat('@').setValue(v);
       sheet.getRange(r, 3).setValue(new Date());
     });
+    dropSheetCache_('설정_DB');
     return true;
-  }, ['설정_DB']);
+  }
 }
 
 function saveSetting(key, value) {
@@ -586,12 +708,15 @@ function saveSetting(key, value) {
   return saveSettingsBulk(o);
 }
 
+// 락 안에서 설정 몇 개 저장 (saveSettingsBulk의 본문을 락 없이 쓰기 위함)
+function setSettingsRaw_(obj) { return saveSettingsBulkCore_(obj); }
+
 // ---- 일괄 로딩: 서버 호출 횟수를 줄여 체감 속도 개선 ----
 // 교과차시 전체를 한 번에 {과목명: [차시,...]} 로 반환
 function getAllPeriods() {
   var out = {};
   try {
-    var rows = getSheetValues_('교과차시');
+    var rows = getSheetValues_(ySheet_('교과차시'));
     if (!rows || rows.length < 1) return out;
     var header = rows[0];
     for (var c = 0; c < header.length; c++) {
@@ -614,9 +739,12 @@ function getAllLastProgress() {
     var data = getSheetValues_('주간/일일기록_DB');
     if (!data) return out;
     var periods = getAllPeriods();
+    var yr = yearRange_(ctxYear_()), tzP = Session.getScriptTimeZone();
     for (var i = data.length - 1; i > 0; i--) {
       var subj = String(data[i][3] === null || data[i][3] === undefined ? '' : data[i][3]).trim();
       if (subj === '') continue;
+      var dP = toDateStr(data[i][0], tzP);
+      if (dP && (dP < yr.start || dP >= yr.end)) continue; // 진도는 학년도 안에서만
       if (Object.prototype.hasOwnProperty.call(out, subj)) continue;
       var idxStr = data[i][5];
       if (idxStr === 'custom' || idxStr === '') continue;
@@ -682,11 +810,11 @@ function getPreloadBundle(mondayStr) {
 
 // 주간 편성 화면에 필요한 데이터를 한 번에
 function getWeekBundle(mondayStr) {
-  return {
+  return atDateYear_(mondayStr, function () { return {
     info: getWeekInfo(mondayStr),
     saved: getSavedWeeklyData(mondayStr),
     lastProgress: getAllLastProgress()
-  };
+  }; });
 }
 
 // 메뉴 '학교행사 캘린더 동기화' : 락을 걸고 실행
@@ -704,7 +832,7 @@ function doGet(e) {
 
 function getSubjects() {
   try {
-    var rows = getSheetValues_('교과차시');
+    var rows = getSheetValues_(ySheet_('교과차시'));
     if (!rows || rows.length < 1) return [];
     return rows[0].slice(1).map(function (s) { return String(s).trim(); }).filter(String);
   } catch (e) { return []; }
@@ -718,11 +846,12 @@ function getBaseTimetable() {
   var emptyData = [];
   for (var i = 0; i < 6; i++) emptyData.push([{subj:"", isSpecial:false},{subj:"", isSpecial:false},{subj:"", isSpecial:false},{subj:"", isSpecial:false},{subj:"", isSpecial:false}]);
   try {
-    var key = CACHE_PREFIX + 'base';
+    var tName = ySheet_('기본시간표');
+    var key = CACHE_PREFIX + 'base' + (tName === '기본시간표' ? '' : tName.slice(5));
     var hit = cacheGetBig_(key);
     if (hit !== null) return hit;
     var ver = cacheVersion_(key);
-    var sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName('기본시간표');
+    var sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(tName);
     if (!sheet || sheet.getLastRow() < 7 || sheet.getLastColumn() < 6) return emptyData;
     var values = sheet.getRange(2, 2, 6, 5).getValues();
     var backgrounds = sheet.getRange(2, 2, 6, 5).getBackgrounds();
@@ -738,11 +867,12 @@ function getBaseTimetable() {
 }
 
 function saveBaseTimetable(timetableData) {
+  var tName = ySheet_('기본시간표');
   return withLock_(function () {
     var ss = SpreadsheetApp.getActiveSpreadsheet();
-    var sheet = ss.getSheetByName('기본시간표');
+    var sheet = ss.getSheetByName(tName);
     if (!sheet) {
-      sheet = ss.insertSheet('기본시간표');
+      sheet = ss.insertSheet(tName);
       sheet.getRange("B1:F1").setValues([["월", "화", "수", "목", "금"]]).setBackground("#4a90e2").setFontColor("white").setFontWeight("bold");
       sheet.getRange("A2:A7").setValues([["1교시"],["2교시"],["3교시"],["4교시"],["5교시"],["6교시"]]).setBackground("#f3f3f3").setFontWeight("bold");
     }
@@ -756,7 +886,7 @@ function saveBaseTimetable(timetableData) {
     }
     sheet.getRange(2, 2, 6, 5).setValues(values).setBackgrounds(colors);
     return "기본 시간표 저장 완료!";
-  }, ['기본시간표']);
+  }, [tName]);
 }
 
 function getLastProgress(subject) {
@@ -869,6 +999,9 @@ function isHoliday(testDate) {
 
 
 function getWeekInfo(mondayStr) {
+  return atDateYear_(mondayStr, function () { return getWeekInfoCore_(mondayStr); });
+}
+function getWeekInfoCore_(mondayStr) {
   var tz = Session.getScriptTimeZone();
   var start = parseYmd(mondayStr);
   var days = [], targetDates = [];
@@ -1019,6 +1152,9 @@ function resolveDaySchedule_(ds, overrideMap, weeklyMap, baseTimetable, isHol) {
 }
 
 function getDashboardData(targetDateStr) {
+  return atDateYear_(targetDateStr, function () { return getDashboardDataCore_(targetDateStr); });
+}
+function getDashboardDataCore_(targetDateStr) {
   var tz = Session.getScriptTimeZone();
   var targetDate = parseYmd(targetDateStr);
   var todayStr = Utilities.formatDate(targetDate, tz, "yyyy-MM-dd");
@@ -1414,7 +1550,9 @@ function getMonthlyData(year, month) {
 // 📌 학생 명단 불러올 때 'name', 'names', 빈칸 등 유령 학생 완벽 필터링 차단
 function getStudents() {
   try {
-    var rows = getSheetValues_('학생명부');
+    var rName = ySheet_('학생명부');
+    var rows = getSheetValues_(rName);
+    if (rows === null && rName !== '학생명부') return [];
     if (rows === null) {
       var ss = SpreadsheetApp.getActiveSpreadsheet();
       var sheet = ss.insertSheet('학생명부');
@@ -1434,7 +1572,7 @@ function getStudents() {
 // 📌 성별 포함 학생 명단 불러올 때도 필터링 똑같이 엄격하게 적용
 function getStudentsWithGender() {
   try {
-    var data = getSheetValues_('학생명부');
+    var data = getSheetValues_(ySheet_('학생명부'));
     if (!data || data.length < 2) return [];
 
     var cols = resolveRosterCols_(data[0]);
@@ -1999,6 +2137,9 @@ function getUniversalData() {
 
 // 2. 새 체크리스트: 학생명부의 모든 학생을 한 줄씩 만들어 단일 시트에 쌓음 (자유 기록 칸은 처음 5개)
 function createChecklist(topic, dateStr) {
+  return atDateYear_(dateStr || Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyy-MM-dd'), function () { return createChecklistCore_(topic, dateStr); });
+}
+function createChecklistCore_(topic, dateStr) {
   return withLock_(function () {
     topic = String(topic || '').trim();
     if (!topic) throw new Error('주제 이름을 입력해 주세요.');
@@ -2366,15 +2507,16 @@ function addEventsBatch(list) {
  * 시트 AI평가_DB 열 구조: A 학생명 | B~K 교사 의견 1~10 | L 평어 | M 수정일
  * 의견 칸 제목/칸 수는 설정_DB(hk_ai_headers, hk_ai_cols)에 저장됩니다.
  * ========================================== */
-var AI_SHEET = 'AI평가_DB';
+var AI_SHEET_BASE = 'AI평가_DB';
+function aiSheet_() { return ySheet_(AI_SHEET_BASE); }
 var AI_MAX_OP = 10;
 
 function initAiDB() {
   var ss = SpreadsheetApp.getActiveSpreadsheet();
-  var sheet = ss.getSheetByName(AI_SHEET);
+  var sheet = ss.getSheetByName(aiSheet_());
   if (!sheet) {
     try {
-      sheet = ss.insertSheet(AI_SHEET);
+      sheet = ss.insertSheet(aiSheet_());
       var header = ['학생명'];
       for (var i = 1; i <= AI_MAX_OP; i++) header.push('의견' + i);
       header.push('평어'); header.push('수정일');
@@ -2382,7 +2524,7 @@ function initAiDB() {
       sheet.getRange(1, 1, 1, header.length).setValues([header]).setBackground("#4a90e2").setFontColor("white").setFontWeight("bold");
       sheet.setFrozenRows(1);
       sheet.getRange(2, 1, Math.max(sheet.getMaxRows() - 1, 1), header.length).setNumberFormat('@');
-    } catch (e) { sheet = ss.getSheetByName(AI_SHEET); if (!sheet) throw e; }
+    } catch (e) { sheet = ss.getSheetByName(aiSheet_()); if (!sheet) throw e; }
   }
   return sheet;
 }
@@ -2391,8 +2533,8 @@ function aiStr_(v) { return (v === null || v === undefined) ? '' : String(v); }
 
 // 학생명부 순서대로 {name, opinions[10], result}
 function getAiEvalData() {
-  var rows = getSheetValues_(AI_SHEET);
-  if (rows === null) { initAiDB(); rows = getSheetValues_(AI_SHEET) || []; }
+  var rows = getSheetValues_(aiSheet_());
+  if (rows === null) { initAiDB(); rows = getSheetValues_(aiSheet_()) || []; }
   var students = getStudents();
   var map = {};
   for (var i = 1; i < rows.length; i++) { var n = aiStr_(rows[i][0]).trim(); if (n) map[n] = rows[i]; }
@@ -2423,7 +2565,7 @@ function saveAiOpinion(name, idx, value) {
     var row = aiRowFor_(sheet, name);
     sheet.getRange(row, 2 + idx).setNumberFormat('@').setValue(aiStr_(value).substring(0, 2000));
     return true;
-  }, [AI_SHEET]);
+  }, [aiSheet_()]);
 }
 
 function saveAiResult(name, text) {
@@ -2435,7 +2577,7 @@ function saveAiResult(name, text) {
     sheet.getRange(row, 2 + AI_MAX_OP).setNumberFormat('@').setValue(aiStr_(text).substring(0, 5000));
     sheet.getRange(row, 3 + AI_MAX_OP).setNumberFormat('@').setValue(Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyy-MM-dd HH:mm'));
     return true;
-  }, [AI_SHEET]);
+  }, [aiSheet_()]);
 }
 
 // 학생 이름을 AI에 보내지 않도록 치환 (본인 → 이 학생, 다른 학생 → 다른 학생)
@@ -2470,6 +2612,7 @@ function buildAiSource_(name, opinions, headers) {
   var attLines = [], cnt = {};
   for (var i = 1; i < att.length; i++) {
     if (aiStr_(att[i][1]).trim() !== name) continue;
+    if (!inCtxYear_(att[i][0])) continue; // 이 학년도 기록만
     var st = aiStr_(att[i][2]), days = Number(att[i][7]) || 1;
     var s1 = toDateStr(att[i][0], tz), s2 = att[i][6] ? toDateStr(att[i][6], tz) : '';
     cnt[st] = (cnt[st] || 0) + days;
@@ -2489,6 +2632,7 @@ function buildAiSource_(name, opinions, headers) {
   for (var j = 1; j < obs.length; j++) {
     var who = aiStr_(obs[j][1]).split(',').map(function (x) { return x.trim(); });
     if (who.indexOf(name) === -1) continue;
+    if (!inCtxYear_(obs[j][0])) continue;
     obsLines.push('- ' + (toDateStr(obs[j][0], tz) || aiStr_(obs[j][0])) + ': ' + aiStr_(obs[j][2]));
   }
   if (obsLines.length) { sections.push('[관찰일지]\n' + obsLines.join('\n')); hasData = true; }
@@ -2498,6 +2642,7 @@ function buildAiSource_(name, opinions, headers) {
   var uniLines = [];
   for (var u = 1; u < uni.length; u++) {
     if (aiStr_(uni[u][4]).trim() !== name) continue;
+    if (!inCtxYear_(uni[u][1])) continue;
     var topic = aiStr_(uni[u][2]).trim();
     var parts = ['체크: ' + (uniIsChecked_(uni[u][5]) ? '완료' : '미완료')];
     var hs = uniHeaders[topic] || [];
@@ -2629,7 +2774,11 @@ function resolveRosterCols_(headerRow) {
 
 function masterConf_(key) {
   if (!Object.prototype.hasOwnProperty.call(MASTER_TABLES, key)) throw new Error('알 수 없는 자료입니다: ' + key);
-  return MASTER_TABLES[key];
+  var c = MASTER_TABLES[key];
+  if (key !== 'roster' && key !== 'lessons') return c;
+  var sh = ySheet_(c.sheet);
+  if (sh === c.sheet) return c;
+  return { sheet: sh, backup: c.backup + sh.slice(c.sheet.length), defaults: c.defaults };
 }
 
 function ensureMasterSheet_(key) {
@@ -2753,7 +2902,7 @@ function validateMasterPayload_(key, p) {
 
 // 기본시간표에 적힌 과목 이름을 새 이름으로 바꿈
 function renameBaseSubjects_(ss, renames) {
-  var sheet = ss.getSheetByName('기본시간표');
+  var sheet = ss.getSheetByName(ySheet_('기본시간표'));
   if (!sheet || sheet.getLastRow() < 2) return 0;
   var range = sheet.getRange(2, 2, 6, 5);
   var values = range.getValues(), n = 0;
@@ -2853,7 +3002,7 @@ function saveMasterTable(key, payload) {
       if (any) renamed = renameBaseSubjects_(ss, map);
     }
     return { success: true, renamed: renamed };
-  }, [conf.sheet, '기본시간표']);
+  }, [conf.sheet, ySheet_('기본시간표')]);
 
   if (!result.success) return result;
 
@@ -3502,7 +3651,7 @@ callGeminiVision_ = function (key, prompt, imgs) {
 callGeminiText_ = function (key, prompt) { return hkGemini_(key, [{ text: prompt }], false); };
 
 return {
-  onOpen, getOrCreateClassCalendar, setupCustomCalendar, sortEventSheet, syncEventsToCalendarCore_, addSingleEvent, editSingleEvent, deleteMonthlyEvent, parseYmd, toDateStr, isClosedTitle, buildHolidayContext, isHolidayCtx, findEventRow, withLock_, cacheGetBig_, cacheVersion_, cachePutBig_, cacheDrop_, dropSheetCache_, clearAllCaches, onEdit, normalizeCell_, getSheetValues_, findRowById_, initSettingsDB, getSettings, saveSettingsBulk, saveSetting, getAllPeriods, getAllLastProgress, matchLessonIndex_, getInitData, getPreloadBundle, getWeekBundle, syncEventsToCalendar, doGet, getSubjects, getPeriodsForSubject, getBaseTimetable, saveBaseTimetable, getLastProgress, getSavedWeeklyData, saveWeeklyData, isRealHoliday, isHoliday, getWeekInfo, initDailyOverrideDB, getDailyOverridesMap_, getDailyOverride, saveDailyOverride, clearDailyOverride, resolveDaySchedule_, getDashboardData, saveAlrimjangInputs, initTodoDB, parseTodoPriority_, getTodos, getSomedayTodos, addTodo, updateTodo, toggleTodoStatus, deleteTodo, getMonthlyData, getStudents, getStudentsWithGender, ensureRowIds_, initObservationDB, getObservationLogs, addObservationLog, updateObservationLog, deleteObservationLog, initMemoDB, getTeacherMemos, addTeacherMemo, updateTeacherMemo, deleteTeacherMemo, initNoticeDB, normalizeNoticeCat_, getNotices, addNotice, updateNotice, deleteNotice, initEditorDB, loadEditorContent, saveEditorContent, initBudgetDB, getBudgetData, saveNewBudget, addBudgetEntry, editBudgetEntry, deleteBudgetEntry, deleteEntireBudget, getStudentPortfolio, initAttendanceDB, getAttendance, addAttendance, updateAttendanceDoc, deleteAttendance, editAttendance, uniNoteCol_, uniCountCol_, uniTotalCols_, initUniversalDB, uniStr_, uniIsChecked_, uniClampCols_, getUniversalData, createChecklist, setChecklistChecked, updateChecklistField, setChecklistCols, setChecklistAll, deleteChecklist, deleteUniversalRecord, getWebAppUrl, scanSelfCheck, testExternalAccess, getApiKey_, buildPlanPrompt_, aiHttpError_, callGeminiVision_, callOpenAiVision_, parseAiJson_, analyzePlanImage, addEventsBatch, initAiDB, aiStr_, getAiEvalData, aiRowFor_, saveAiOpinion, saveAiResult, aiAnonymize_, buildAiSource_, callGeminiText_, callOpenAiText_, generateAiComment, mdStr_, rosterGhost_, getRosterColSetting_, resolveRosterCols_, masterConf_, ensureMasterSheet_, masterDisplay_, masterVersion_, masterHeaderRows_, getMasterTable, getMasterBundle_, makeMasterBackup_, overwriteSheet_, validateMasterPayload_, renameBaseSubjects_, saveMasterTable, restoreMasterBackup, updateChecklist, hkEnsureBase, hkEventRows_, hkAfterEvents_, hkCalendarInfo, hkSetCalendarName, hkSetCalendarId, hkSetHolidays, hkHolidayStamp, workSheet_, workStr_, workLine_, workDate_, workDateInput_, workMoney_, workYear_, workList_, workClean_, workSplit_, workRow_, workParse_, workFind_, workWrite_, workEvents_, workSyncCalendar_, getWorkData, getWorkSafe_, saveWorkTask, setWorkItemDone, deleteWorkTask, workShiftDate_, copyWorkTask, workPrompt_, workAiClean_, analyzeWorkDoc, workOpenAi_, hkGemini_
+  hkSetCtxYear, getYearsInfo, createSchoolYear, onOpen, getOrCreateClassCalendar, setupCustomCalendar, sortEventSheet, syncEventsToCalendarCore_, addSingleEvent, editSingleEvent, deleteMonthlyEvent, parseYmd, toDateStr, isClosedTitle, buildHolidayContext, isHolidayCtx, findEventRow, withLock_, cacheGetBig_, cacheVersion_, cachePutBig_, cacheDrop_, dropSheetCache_, clearAllCaches, onEdit, normalizeCell_, getSheetValues_, findRowById_, initSettingsDB, getSettings, saveSettingsBulk, saveSetting, getAllPeriods, getAllLastProgress, matchLessonIndex_, getInitData, getPreloadBundle, getWeekBundle, syncEventsToCalendar, doGet, getSubjects, getPeriodsForSubject, getBaseTimetable, saveBaseTimetable, getLastProgress, getSavedWeeklyData, saveWeeklyData, isRealHoliday, isHoliday, getWeekInfo, initDailyOverrideDB, getDailyOverridesMap_, getDailyOverride, saveDailyOverride, clearDailyOverride, resolveDaySchedule_, getDashboardData, saveAlrimjangInputs, initTodoDB, parseTodoPriority_, getTodos, getSomedayTodos, addTodo, updateTodo, toggleTodoStatus, deleteTodo, getMonthlyData, getStudents, getStudentsWithGender, ensureRowIds_, initObservationDB, getObservationLogs, addObservationLog, updateObservationLog, deleteObservationLog, initMemoDB, getTeacherMemos, addTeacherMemo, updateTeacherMemo, deleteTeacherMemo, initNoticeDB, normalizeNoticeCat_, getNotices, addNotice, updateNotice, deleteNotice, initEditorDB, loadEditorContent, saveEditorContent, initBudgetDB, getBudgetData, saveNewBudget, addBudgetEntry, editBudgetEntry, deleteBudgetEntry, deleteEntireBudget, getStudentPortfolio, initAttendanceDB, getAttendance, addAttendance, updateAttendanceDoc, deleteAttendance, editAttendance, uniNoteCol_, uniCountCol_, uniTotalCols_, initUniversalDB, uniStr_, uniIsChecked_, uniClampCols_, getUniversalData, createChecklist, setChecklistChecked, updateChecklistField, setChecklistCols, setChecklistAll, deleteChecklist, deleteUniversalRecord, getWebAppUrl, scanSelfCheck, testExternalAccess, getApiKey_, buildPlanPrompt_, aiHttpError_, callGeminiVision_, callOpenAiVision_, parseAiJson_, analyzePlanImage, addEventsBatch, initAiDB, aiStr_, getAiEvalData, aiRowFor_, saveAiOpinion, saveAiResult, aiAnonymize_, buildAiSource_, callGeminiText_, callOpenAiText_, generateAiComment, mdStr_, rosterGhost_, getRosterColSetting_, resolveRosterCols_, masterConf_, ensureMasterSheet_, masterDisplay_, masterVersion_, masterHeaderRows_, getMasterTable, getMasterBundle_, makeMasterBackup_, overwriteSheet_, validateMasterPayload_, renameBaseSubjects_, saveMasterTable, restoreMasterBackup, updateChecklist, hkEnsureBase, hkEventRows_, hkAfterEvents_, hkCalendarInfo, hkSetCalendarName, hkSetCalendarId, hkSetHolidays, hkHolidayStamp, workSheet_, workStr_, workLine_, workDate_, workDateInput_, workMoney_, workYear_, workList_, workClean_, workSplit_, workRow_, workParse_, workFind_, workWrite_, workEvents_, workSyncCalendar_, getWorkData, getWorkSafe_, saveWorkTask, setWorkItemDone, deleteWorkTask, workShiftDate_, copyWorkTask, workPrompt_, workAiClean_, analyzeWorkDoc, workOpenAi_, hkGemini_
 };
 };
 })(typeof window !== 'undefined' ? window : globalThis);

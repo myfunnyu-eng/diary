@@ -273,6 +273,7 @@
 
     book.api = {
       getSheetByName: function (n) { var s = find(n); return s ? wrap(s) : null; },
+      getSheets: function () { return book.sheets.map(wrap); },
       insertSheet: function (n) {
         if (find(n)) throw new Error('같은 이름의 표가 있습니다: ' + n);
         touchList();
@@ -462,11 +463,16 @@
       },
       transact: transact,
       // 화면에서 부른 서버 함수 실행
-      call: function (name, args) {
+      // year: 이 호출에서 쓸 학년도(없으면 서버가 오늘 날짜의 학년도를 씀)
+      call: function (name, args, year) {
         var copy = JSON.parse(JSON.stringify(args || []));
         if (runtime.handlers[name]) return Promise.resolve().then(function () { return runtime.handlers[name].apply(null, copy); });
         if (/_$/.test(name) || !server || typeof server[name] !== 'function') return Promise.reject(new Error('없는 기능입니다: ' + name));
-        return transact(function (s) { return s[name].apply(null, JSON.parse(JSON.stringify(copy))); }).then(function (o) { return o.result; });
+        return transact(function (s) {
+          if (s.hkSetCtxYear) s.hkSetCtxYear(year || null);
+          try { return s[name].apply(null, JSON.parse(JSON.stringify(copy))); }
+          finally { if (s.hkSetCtxYear) s.hkSetCtxYear(null); }
+        }).then(function (o) { return o.result; });
       },
       /* ---------- 백업 · 가져오기 ---------- */
       exportBackup: function () {
@@ -600,15 +606,18 @@
     console.error(name, err);
     if (typeof g.showStatus === 'function') g.showStatus('⚠️ ' + (err && err.message || err), 'red');
   }
-  function runner(ok, fail, userObject) {
+  // 학년도: withYear(y)로 정하지 않으면 화면에서 고른 학년도(g.HK_VIEW_YEAR), 그것도 없으면 오늘의 학년도
+  function runner(ok, fail, userObject, year) {
     return new Proxy({}, {
       get: function (_, name) {
-        if (name === 'withSuccessHandler') return function (f) { return runner(f, fail, userObject); };
-        if (name === 'withFailureHandler') return function (f) { return runner(ok, f, userObject); };
-        if (name === 'withUserObject') return function (u) { return runner(ok, fail, u); };
+        if (name === 'withSuccessHandler') return function (f) { return runner(f, fail, userObject, year); };
+        if (name === 'withFailureHandler') return function (f) { return runner(ok, f, userObject, year); };
+        if (name === 'withUserObject') return function (u) { return runner(ok, fail, u, year); };
+        if (name === 'withYear') return function (y) { return runner(ok, fail, userObject, y || null); };
         return function () {
           var args = Array.prototype.slice.call(arguments);
-          HK.ready.then(function (rt) { return rt.call(String(name), args); }).then(
+          var y = year !== undefined ? year : (g.HK_VIEW_YEAR || null);
+          HK.ready.then(function (rt) { return rt.call(String(name), args, y); }).then(
             function (result) { if (ok) setTimeout(function () { ok(result, userObject); }, 0); },
             function (err) { setTimeout(function () { if (fail) fail(err, userObject); else showFailure(name, err); }, 0); });
         };

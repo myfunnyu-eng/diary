@@ -216,6 +216,19 @@
 
     /* 할 일 고도화 & 언젠가 할 일 */
     .todo-subtabs { display: flex; gap: 6px; }
+    /* 📅 학년도 */
+    .hk-year-sel { padding: 6px 10px; border: 2px solid #f0c36d; border-radius: 999px; background: #fff8e6; color: #8a5a00; font: inherit; font-size: .9em; font-weight: 800; cursor: pointer; width: auto; margin: 0; }
+    .theme-btn-wrap .hk-year-sel { vertical-align: middle; margin-right: 6px; box-shadow: var(--shadow); }
+    .hk-year-banner { margin: 0 0 12px; padding: 10px 14px; border-radius: 14px; background: #fff4d6; border: 2px solid #f0c36d; color: #7a5200; font-weight: 700; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+    .hk-year-banner button { border: none; background: #e0a91b; color: #fff; padding: 6px 12px; border-radius: 999px; font: inherit; font-size: .9em; font-weight: 800; cursor: pointer; }
+    .hk-year-banner.future { background: #eef6ff; border-color: #a9c2ef; color: #2f5aa8; }
+    .yr-setup { background: #fffaf0; border: 2px dashed #f0c36d; border-radius: 14px; padding: 12px; font-size: .9em; }
+    .yr-setup .yr-row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-bottom: 8px; }
+    .yr-setup select, .yr-setup input[type="date"] { padding: 6px 8px; border: 1.5px solid #e5c98a; border-radius: 10px; font: inherit; background: #fff; width: auto; margin: 0; }
+    .yr-setup .yr-copy label { display: flex; align-items: center; gap: 6px; padding: 4px 0; color: #475569; }
+    .yr-setup .yr-copy small { color: #94a3b8; }
+    .yr-setup .yr-note { color: #64748b; font-size: .85em; margin: 6px 0; line-height: 1.5; }
+    .yr-setup .yr-list { color: #7a5200; font-size: .85em; margin-top: 8px; }
     /* 🎨 교무실 상자별 색 (할 일=산호, 시간표=파랑, 미니캘린더=청록, 관찰=민트, 메모=노랑, 안내=보라, 알림장=분홍) */
     .dbox { position: relative; background: linear-gradient(160deg, var(--t1) 0%, var(--t2) 100%) !important; border: 2.5px solid var(--tb) !important; box-shadow: 0 10px 24px -14px var(--ts), var(--shadow) !important; }
     .dbox::before { content: ''; position: absolute; left: 18px; right: 18px; top: -2.5px; height: 6px; border-radius: 0 0 6px 6px; background: linear-gradient(90deg, var(--tc1), var(--tc2)); }
@@ -868,6 +881,7 @@
 
   <!-- 테마 설정 -->
   <div class="theme-btn-wrap">
+    <select class="hk-year-sel" id="hkYearTop" title="볼 학년도" onchange="hkSetViewYear(this.value)"></select>
     <button id="btnInstallApp" class="btn-theme btn-install" onclick="hkInstallApp()" style="display:none;">📲 홈 화면에 추가</button>
     <button class="btn-theme" onclick="openThemeModal()">🎨 환경 설정</button>
   </div>
@@ -891,6 +905,8 @@
     <div class="diary-book">
       <div class="diary-binding" aria-hidden="true"></div>
       <div class="diary-page">
+
+  <div id="hkYearBanner" class="hk-year-banner" style="display:none;"></div>
 
   <!-- [뷰 1] 오늘의 교무실 (기본 첫 화면) -->
   <div id="daily-view" style="display:block;">
@@ -1248,6 +1264,7 @@
       </div>
       <div class="att-filter no-print">
         <span class="af-title">🔎 출결 조회</span>
+        <select class="hk-year-sel" onchange="hkSetViewYear(this.value)" title="학년도"></select>
         <select id="attFStudent" onchange="attFilterSet('student', this.value)" title="학생별 조회"><option value="">👥 전체 학생</option></select>
         <select id="attFStatus" onchange="attFilterSet('status', this.value)" title="유형별 조회">
           <option value="">📋 전체 유형</option>
@@ -1541,6 +1558,10 @@
     </div>
     <div class="rec-card" id="dmCard">
       <h3 id="dmTitle">🗂️ 데이터 관리</h3>
+      <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap; margin:-6px 0 10px;">
+        <select class="hk-year-sel" onchange="hkSetViewYear(this.value)" title="학년도"></select>
+        <span id="dmYearNote" style="font-size:.85em; color:#8a5a00; font-weight:700;"></span>
+      </div>
       <div id="dmHelp" class="dm-help"></div>
       <div id="dmRoles" class="dm-roles" style="display:none;">
         <label>이름 열 <select id="dmNameCol" aria-label="이름 열"></select></label>
@@ -1769,6 +1790,26 @@
         <label style="display:block; font-weight:bold; color:#d97706; margin-bottom:6px;">🔤 글씨체</label>
         <p style="font-size:0.8em; color:#64748b; margin:0 0 8px;">고르면 바로 미리 보여요. 제목 글씨(주아체)는 그대로이고 본문 글씨만 바뀌어요.</p>
         <div id="fontPickList" class="font-pick-list"></div>
+      </div>
+      <div style="margin-bottom: 20px;">
+        <label style="display:block; font-weight:bold; color:#b7791f; margin-bottom:6px;">📅 새 학년도 준비</label>
+        <div class="yr-setup">
+          <div class="yr-row"><b>새 학년도</b> <select id="yrNew" onchange="yrSetupSync()"></select>
+            <b>넘어가는 날</b> <input type="date" id="yrSwitch"></div>
+          <div class="yr-note">넘어가는 날부터 교무실·출결 등이 새 학년도 자료를 써요. 그 전(2월 종업식까지)에는 지금 학년도 그대로예요. 기본은 3월 1일이에요.</div>
+          <div class="yr-row"><b>가져올 학년도</b> <select id="yrFrom"></select></div>
+          <div class="yr-copy">
+            <label><input type="checkbox" id="yrCopyRoster"> 👦 학생명부 <small>(보통 새로 입력)</small></label>
+            <label><input type="checkbox" id="yrCopyLessons" checked> 📚 교과차시 <small>(같은 학년이면 복사)</small></label>
+            <label><input type="checkbox" id="yrCopyTimetable" checked> 🗓️ 기본시간표 <small>(복사한 뒤 고치기)</small></label>
+          </div>
+          <div class="yr-note">☑ 표시한 것은 복사하고, 나머지는 머리글만 남긴 백지로 시작해요.<br>
+            <b>언제나 그대로:</b> 과목 색·테마·글씨체·링크·노트·타이머·예산 장부·업무·AI 평가 칸 제목·언젠가 할 일<br>
+            <b>날짜로 저절로 나뉨:</b> 학교행사·출결·관찰일지·교무메모·알림장·안내·할 일·체크리스트·AI 평가<br>
+            지난 학년도 자료는 지워지지 않아요. 위쪽 학년도 드롭다운에서 고르면 언제든 볼 수 있어요.</div>
+          <div style="text-align:right;"><button type="button" class="btn-apply" id="yrCreateBtn" onclick="yrCreate()">📅 새 학년도 만들기</button></div>
+          <div id="yrList" class="yr-list"></div>
+        </div>
       </div>
       <div style="margin-bottom: 20px;">
         <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
@@ -2049,7 +2090,7 @@
     }
 
     /* ===== 사용자 설정 ===== */
-    const SETTING_KEYS = ['hk_subj_colors', 'hk_theme_color', 'hk_theme_bg', 'hk_menu_title_color', 'hk_warehouse_url', 'hk_warehouse_links', 'hk_api_key', 'hk_uni_headers', 'hk_ai_cols', 'hk_ai_headers', 'hk_timer_presets', 'hk_timer_groups', 'hk_timer_alarms', 'hk_timer_sound', 'hk_timer_cycle', 'hk_roster_cols', 'hk_tab_order', 'hk_body_font', 'hk_uni_coltypes', 'hk_period_memos'];
+    const SETTING_KEYS = ['hk_subj_colors', 'hk_theme_color', 'hk_theme_bg', 'hk_menu_title_color', 'hk_warehouse_url', 'hk_warehouse_links', 'hk_api_key', 'hk_uni_headers', 'hk_ai_cols', 'hk_ai_headers', 'hk_timer_presets', 'hk_timer_groups', 'hk_timer_alarms', 'hk_timer_sound', 'hk_timer_cycle', 'hk_roster_cols', 'hk_tab_order', 'hk_body_font', 'hk_uni_coltypes', 'hk_period_memos', 'hk_years'];
     const DEFAULT_MENU_TITLE_COLOR = '#54728f';
     function lsGet(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
     function lsSet(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
@@ -2063,6 +2104,93 @@
       google.script.run.withFailureHandler(err => showStatus("⚠️ 설정을 저장하지 못했습니다: " + (err && err.message ? err.message : err), "red")).saveSettingsBulk(payload);
     }
     function setSetting(key, val) { let o = {}; o[key] = val; setSettings(o); }
+    /* ===== 📅 학년도 (서버의 학년도 규칙과 같음: Y학년도는 switch[Y](기본 Y-03-01)부터) ===== */
+    window.HK_VIEW_YEAR = (function () { try { const v = Number(sessionStorage.getItem('hk_view_year')); return v > 2000 ? v : null; } catch (e) { return null; } })();
+    let hkYearsInfo = null;
+    function hkYearsConf() { let c = {}; try { c = JSON.parse(getSetting('hk_years', '{}')) || {}; } catch (e) { c = {}; } if (!c.switch || typeof c.switch !== 'object') c.switch = {}; return c; }
+    function hkSwitch(y) { return hkYearsConf().switch[String(y)] || (y + '-03-01'); }
+    function hkSchoolYearOf(d) { d = String(d || '').slice(0, 10); const y = Number(d.slice(0, 4)); if (!y) return null; if (d >= hkSwitch(y + 1)) return y + 1; return d >= hkSwitch(y) ? y : y - 1; }
+    function hkTodayYear() { return hkSchoolYearOf(getTodayStr()); }
+    function hkViewYear() { return window.HK_VIEW_YEAR || hkTodayYear(); }
+    function hkYearEnd(y) { const d = parseYmd(hkSwitch(y + 1)); d.setDate(d.getDate() - 1); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
+    function hkInViewYear(d) { d = String(d || '').slice(0, 10); if (!/^\d{4}-\d{2}-\d{2}$/.test(d)) return true; const y = hkViewYear(); return d >= hkSwitch(y) && d < hkSwitch(y + 1); }
+    function hkSetViewYear(y) {
+      y = Number(y); if (!y || y === hkViewYear()) return;
+      if (typeof dm !== 'undefined' && dm.t && Object.keys(dm.t).some(k => dm.t[k] && dm.t[k].dirty) && !confirm('데이터 관리에 저장하지 않은 변경이 있습니다. 버리고 학년도를 바꿀까요?')) { hkRenderYearSelects(); return; }
+      try { periodMemoFlush(); } catch (e) {}
+      try { if (y === hkTodayYear()) sessionStorage.removeItem('hk_view_year'); else sessionStorage.setItem('hk_view_year', String(y)); } catch (e) {}
+      showStatus(y + '학년도로 바꾸는 중...', 'yellow');
+      setTimeout(() => location.reload(), 300); // 학년도마다 명단·차시·시간표가 달라서 새로 불러옴
+    }
+    function hkRenderYearSelects() {
+      const info = hkYearsInfo, cur = hkViewYear(), ty = hkTodayYear();
+      let years = info ? info.years.slice() : [ty - 1, ty, ty + 1];
+      if (years.indexOf(cur) === -1) years.push(cur);
+      years = years.filter((v, i, a) => a.indexOf(v) === i).sort((a, b) => b - a);
+      const html = years.map(y => `<option value="${y}" ${y === cur ? 'selected' : ''}>📅 ${y}학년도${y === ty ? ' (지금)' : ''}${info && info.made && !info.made[y] ? ' · 준비 전' : ''}</option>`).join('');
+      document.querySelectorAll('.hk-year-sel').forEach(sel => { sel.innerHTML = html; sel.value = String(cur); });
+      const ban = document.getElementById('hkYearBanner');
+      if (ban) {
+        const made = !info || !info.made || info.made[cur] !== false;
+        const range = `${hkSwitch(cur)} ~ ${hkYearEnd(cur)}`;
+        if (cur !== ty) {
+          ban.className = 'hk-year-banner' + (cur > ty ? ' future' : '');
+          ban.innerHTML = `<span>📅 ${cur > ty ? '다음' : '지난'} <b>${cur}학년도</b> 자료를 보고 있어요 (${range}).${made ? '' : ' 아직 준비 전이라 학생명부·교과차시·시간표가 비어 있어요. ⚙️ 환경 설정 → 📅 새 학년도 준비에서 지난 학년도 것을 복사할 수 있어요.'}</span><button type="button" onclick="hkSetViewYear(${ty})">지금 학년도(${ty})로 돌아가기</button>`;
+          ban.style.display = 'flex';
+        } else ban.style.display = 'none';
+      }
+      const note = document.getElementById('dmYearNote');
+      if (note) note.textContent = `${cur}학년도 (${range0(cur)})의 학생명부·교과차시를 보고 있어요. 학교행사는 날짜로 나뉘어요.`;
+      function range0(y) { return hkSwitch(y) + ' ~ ' + hkYearEnd(y); }
+    }
+    function hkLoadYearsInfo() {
+      google.script.run.withFailureHandler(() => {}).withSuccessHandler(info => { hkYearsInfo = info; hkRenderYearSelects(); yrSetupFill(); }).getYearsInfo();
+    }
+    // 환경 설정 → 새 학년도 준비
+    function yrSetupFill() {
+      const info = hkYearsInfo; if (!info) return;
+      const ty = hkTodayYear(), sel = document.getElementById('yrNew'), from = document.getElementById('yrFrom');
+      if (!sel) return;
+      const cands = [];
+      for (let y = ty; y <= ty + 2; y++) if (y !== info.base) cands.push(y);
+      const prev = Number(sel.value) || cands.find(y => !info.made[y]) || ty + 1;
+      sel.innerHTML = cands.map(y => `<option value="${y}">${y}학년도${info.made[y] ? ' (만듦 · 넘어가는 날만 바꾸기)' : ''}</option>`).join('');
+      sel.value = String(cands.indexOf(prev) !== -1 ? prev : cands[0]);
+      const madeYears = info.years.filter(y => info.made[y]);
+      from.innerHTML = madeYears.slice().sort((a, b) => b - a).map(y => `<option value="${y}">${y}학년도</option>`).join('');
+      yrSetupSync();
+      document.getElementById('yrList').innerHTML = '만든 학년도: ' + madeYears.map(y => `<b>${y}</b>(${info.switches[y]}부터)`).join(' · ');
+    }
+    function yrSetupSync() {
+      const y = Number(document.getElementById('yrNew').value); if (!y || !hkYearsInfo) return;
+      document.getElementById('yrSwitch').value = hkYearsInfo.switches[y] || (y + '-03-01');
+      const from = document.getElementById('yrFrom'), made = hkYearsInfo.made[y];
+      const below = [...from.options].map(o => Number(o.value)).filter(v => v < y);
+      if (below.length) from.value = String(Math.max.apply(null, below));
+      ['yrFrom', 'yrCopyRoster', 'yrCopyLessons', 'yrCopyTimetable'].forEach(id => { document.getElementById(id).disabled = !!made; });
+      document.getElementById('yrCreateBtn').textContent = made ? '📅 넘어가는 날 저장' : '📅 새 학년도 만들기';
+    }
+    function yrCreate() {
+      const y = Number(document.getElementById('yrNew').value), sw = document.getElementById('yrSwitch').value || (y + '-03-01');
+      const from = Number(document.getElementById('yrFrom').value) || (y - 1), made = hkYearsInfo && hkYearsInfo.made[y];
+      const copy = { roster: document.getElementById('yrCopyRoster').checked, lessons: document.getElementById('yrCopyLessons').checked, timetable: document.getElementById('yrCopyTimetable').checked };
+      if (!y) return;
+      const swY = Number(sw.slice(0, 4));
+      if (swY !== y && swY !== y - 1) return alert('넘어가는 날은 ' + (y - 1) + '년이나 ' + y + '년 날짜로 정해 주세요.');
+      const nm = { roster: '학생명부', lessons: '교과차시', timetable: '기본시간표' };
+      const msg = made ? `${y}학년도로 넘어가는 날을 ${sw}(으)로 바꿀까요?`
+        : `${y}학년도를 만들어요.\n\n· 넘어가는 날: ${sw}\n· ${from}학년도에서 복사: ${Object.keys(copy).filter(k => copy[k]).map(k => nm[k]).join(', ') || '없음'}\n· 새로(백지): ${Object.keys(copy).filter(k => !copy[k]).map(k => nm[k]).join(', ') || '없음'}\n\n지금 학년도 자료는 그대로 남아요. 만들까요?`;
+      if (!confirm(msg)) return;
+      const btn = document.getElementById('yrCreateBtn'); btn.disabled = true;
+      google.script.run.withSuccessHandler(res => {
+        btn.disabled = false;
+        hkYearsInfo = res.info;
+        google.script.run.withSuccessHandler(st => { syncSettingsFromServer(st); hkRenderYearSelects(); yrSetupFill(); }).getSettings();
+        if (!made && confirm(`✅ ${y}학년도를 만들었어요. (${res.done.join(', ')})\n\n지금 ${y}학년도로 바꿔서 학생명부를 입력할까요?\n(나중에 위쪽 학년도 드롭다운에서 바꿔도 돼요)`)) { hkSetViewYear(y); return; }
+        showStatus(made ? '✅ 넘어가는 날을 저장했어요.' : `✅ ${y}학년도를 만들었어요.`, 'green');
+      }).withFailureHandler(err => { btn.disabled = false; alert('⚠️ ' + (err && err.message || err)); }).createSchoolYear(y, sw, copy, from);
+    }
+
     function syncSettingsFromServer(serverSettings) {
       appSettings = {}; let toUpload = {};
       Object.keys(serverSettings || {}).forEach(k => { appSettings[k] = serverSettings[k]; });
@@ -2113,9 +2241,16 @@
 
     window.onload = function() {
       let now = new Date();
+      let todayStr = getTodayStr();
+      // 다른 학년도를 볼 때는 그 학년도 안의 날짜로 시작 (지난 학년도는 마지막 날, 다음 학년도는 첫날)
+      if (window.HK_VIEW_YEAR && window.HK_VIEW_YEAR !== hkTodayYear()) {
+        const vy = window.HK_VIEW_YEAR;
+        todayStr = vy < hkTodayYear() ? hkYearEnd(vy) : hkSwitch(vy);
+        now = parseYmd(todayStr);
+      }
       currentCalYear = now.getFullYear();
       currentCalMonth = now.getMonth() + 1;
-      let todayStr = getTodayStr();
+      hkRenderYearSelects();
       var hmInit = document.getElementById('heroMonth');
       if (hmInit) hmInit.innerText = currentCalMonth;
 
@@ -2129,6 +2264,8 @@
           init = init || {};
           subjectList = init.subjects || [];
           syncSettingsFromServer(init.settings);
+          if (!hkYearsConf().base) { const c = hkYearsConf(); c.base = hkSchoolYearOf(getTodayStr()); setSetting('hk_years', JSON.stringify(c)); }
+          hkLoadYearsInfo();
           applyTheme();
           timerSettingsReady();
           let savedColors = {};
@@ -2506,7 +2643,7 @@
       google.script.run.withSuccessHandler(msg => {
         cacheData.monthly = {}; cacheData.weekly = {}; cacheData.daily = {}; cacheData.todos = {};
         alert(msg); btn.innerText = "💾 DB에 저장하기"; btn.disabled = false;
-        if (String(msg).indexOf('에러') !== 0) { document.getElementById('savedBadge').style.display = 'inline-block'; google.script.run.withSuccessHandler(m => { lastProgressMap = m || {}; }).getAllLastProgress(); }
+        if (String(msg).indexOf('에러') !== 0) { document.getElementById('savedBadge').style.display = 'inline-block'; google.script.run.withYear(hkSchoolYearOf(document.getElementById('weekDate').value) || null).withSuccessHandler(m => { lastProgressMap = m || {}; }).getAllLastProgress(); }
       }).saveWeeklyData(weeklyData, { weekDate: weekDate, dates: workDates });
     }
 
@@ -2681,6 +2818,8 @@
       const c = parseYmd(getTodayStr()); c.setDate(c.getDate() - 200);
       const cut = c.getFullYear() + '-' + String(c.getMonth() + 1).padStart(2, '0') + '-' + String(c.getDate()).padStart(2, '0');
       Object.keys(map).forEach(k => { if (k < cut) delete map[k]; });
+      const keys = Object.keys(map).sort();
+      while (JSON.stringify(map).length > 35000 && keys.length > 1) delete map[keys.shift()]; // 설정 한 칸 크기(4만 자) 안으로
       setSetting('hk_period_memos', JSON.stringify(map));
       showStatus('📝 수업 메모 저장됨', 'green');
     }
@@ -3456,7 +3595,7 @@
       const cat = document.getElementById('noticeFilterCat') ? document.getElementById('noticeFilterCat').value : '';
       const q = document.getElementById('noticeSearch') ? document.getElementById('noticeSearch').value.trim().toLowerCase() : '';
       const sortMode = document.getElementById('noticeSortMode') ? document.getElementById('noticeSortMode').value : 'dateDesc';
-      let list = (cacheData.notices || []).slice();
+      let list = (cacheData.notices || []).filter(n => hkInViewYear(n.date) || hkInViewYear(noticeEnd(n)));
       if (cat) list = list.filter(n => n.category === cat);
       if (q) list = list.filter(n => String(n.content).toLowerCase().indexOf(q) !== -1 || noticeRangeText(n).indexOf(q) !== -1);
       const byDate = (a, b) => a.date < b.date ? -1 : (a.date > b.date ? 1 : 0);
@@ -3663,7 +3802,7 @@
     function attFillStudentFilter() {
       let sel = document.getElementById('attFStudent'); if (!sel) return;
       let names = (cacheData.students || []).slice();
-      (cacheData.attLogs || []).forEach(l => { if (l.student && !names.includes(l.student)) names.push(l.student); });
+      (cacheData.attLogs || []).forEach(l => { if (l.student && hkInViewYear(l.date) && !names.includes(l.student)) names.push(l.student); });
       sel.innerHTML = '<option value="">👥 전체 학생</option>' + names.map(n => `<option value="${escapeHtml(n)}">${escapeHtml(n)}</option>`).join('');
       if (attFilter.student && !names.includes(attFilter.student)) attFilter.student = '';
       sel.value = attFilter.student;
@@ -3677,6 +3816,7 @@
     }
     function attMatch(l, ignoreStatus) {
       let f = attFilter;
+      if (!hkInViewYear(l.date) && !hkInViewYear(l.endDate || l.date)) return false; // 고른 학년도만
       if (f.student && l.student !== f.student) return false;
       if (!ignoreStatus && f.status && l.status !== f.status) return false;
       let s = l.date || '', e = l.endDate || l.date || '';
@@ -3700,7 +3840,7 @@
       let base = (logs || []).filter(l => attMatch(l, true));
       let tot = {}, cnt = {};
       base.forEach(l => { let k = ATT_TYPES.some(t => t[0] === l.status) ? l.status : '기타'; tot[k] = (tot[k] || 0) + attDaysIn(l); cnt[k] = (cnt[k] || 0) + 1; });
-      let f = attFilter, who = f.student ? `${f.student}` : '전체 학생';
+      let f = attFilter, who = (f.student ? `${f.student}` : '전체 학생') + ` · ${hkViewYear()}학년도`;
       let range = (f.from || f.to) ? ` · ${f.from || '처음'} ~ ${f.to || '지금'}` : '';
       let q = f.q.trim() ? ` · "${f.q.trim()}" 검색` : '';
       let html = `<span class="as-label">${escapeHtml(who)}${escapeHtml(range)}${escapeHtml(q)}</span>`;
@@ -3837,7 +3977,7 @@
       const f = document.getElementById('obsFilterStudent').value;
       const qEl = document.getElementById('obsSearch');
       const q = qEl ? qEl.value.trim().toLowerCase() : '';
-      let list = f ? logs.filter(l => obsNames(l.student).indexOf(f) !== -1) : logs.slice();
+      let list = (f ? logs.filter(l => obsNames(l.student).indexOf(f) !== -1) : logs.slice()).filter(l => hkInViewYear(l.date));
       if (q) list = list.filter(l => String(l.content).toLowerCase().indexOf(q) !== -1 || String(l.student).toLowerCase().indexOf(q) !== -1 || String(l.date).indexOf(q) !== -1);
       const mode = document.getElementById('obsSortMode').value;
       const byDate = (a, b) => a.date < b.date ? -1 : (a.date > b.date ? 1 : 0);
@@ -3969,7 +4109,7 @@
     }
     function memoFilteredList() {
       const q = document.getElementById('memoSearch').value.trim().toLowerCase();
-      let list = (cacheData.memos || []).slice();
+      let list = (cacheData.memos || []).filter(m => hkInViewYear(m.date));
       if (q) list = list.filter(m => String(m.content).toLowerCase().indexOf(q) !== -1 || String(m.date).indexOf(q) !== -1);
       const byDate = (a, b) => a.date < b.date ? -1 : (a.date > b.date ? 1 : 0);
       if (document.getElementById('memoSortMode').value === 'dateAsc') list.sort(byDate); else list.sort((a, b) => byDate(b, a));
@@ -4478,9 +4618,9 @@ function cancelEditLink() {
 
       google.script.run.withSuccessHandler(data => {
         let contentDiv = document.getElementById('portContent');
-        portItems = data || [];
+        portItems = (data || []).filter(it => hkInViewYear(it.date)); // 고른 학년도 기록만 (같은 이름의 다른 해 학생과 섞이지 않게)
         if (portItems.length === 0) {
-          contentDiv.innerHTML = `<div style="text-align:center; padding:30px; color:#94a3b8;">등록된 기록이 없습니다.</div>`;
+          contentDiv.innerHTML = `<div style="text-align:center; padding:30px; color:#94a3b8;">${hkViewYear()}학년도에 등록된 기록이 없습니다.</div>`;
           return;
         }
         document.getElementById('portToolbar').style.display = 'flex';
@@ -4612,7 +4752,7 @@ function cancelEditLink() {
       const sel = document.getElementById('uniTopicSelector');
       const prev = (selectName !== undefined) ? selectName : sel.value;
       sel.innerHTML = '<option value="">- 체크리스트 주제 선택 -</option>';
-      const topics = (uniData.topics || []).slice().reverse(); // 최근에 만든 주제가 위로
+      const topics = (uniData.topics || []).filter(t => (uniData.records || []).some(r => r.topic === t && hkInViewYear(r.date))).reverse(); // 고른 학년도 것만, 최근에 만든 주제가 위로
       topics.forEach(t => { const o = document.createElement('option'); o.value = t; o.textContent = uniLabel(t); sel.appendChild(o); });
       sel.value = (topics.indexOf(prev) !== -1) ? prev : '';
       renderUniversal();
