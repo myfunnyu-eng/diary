@@ -215,6 +215,33 @@
 
     /* 할 일 고도화 & 언젠가 할 일 */
     .todo-subtabs { display: flex; gap: 6px; }
+    /* 🎨 교무실 상자별 색 (할 일=산호, 시간표=파랑, 미니캘린더=청록, 관찰=민트, 메모=노랑, 안내=보라, 알림장=분홍) */
+    .dbox { position: relative; background: linear-gradient(160deg, var(--t1) 0%, var(--t2) 100%) !important; border: 2.5px solid var(--tb) !important; box-shadow: 0 10px 24px -14px var(--ts), var(--shadow) !important; }
+    .dbox::before { content: ''; position: absolute; left: 18px; right: 18px; top: -2.5px; height: 6px; border-radius: 0 0 6px 6px; background: linear-gradient(90deg, var(--tc1), var(--tc2)); }
+    .dbox .daily-card-head { border-bottom-color: var(--tb); }
+    .dbox .daily-card-head h4, .dbox .mini-week-head > span:first-child { color: var(--th) !important; }
+    .dbox .quick-form { background: rgba(255,255,255,.7); border-color: var(--tb); }
+    .dbox .btn-add-todo { background: var(--tc1); }
+    .dbox .btn-add-todo:hover { filter: brightness(.93); }
+    .t-blue   { --t1:#f1f6ff; --t2:#e3ecff; --tb:#a9c2ef; --ts:rgba(70,120,220,.45); --tc1:#5b8def; --tc2:#8fb3ff; --th:#3466c7; }
+    .t-teal   { --t1:#effbfb; --t2:#e0f5f5; --tb:#94d4d4; --ts:rgba(30,150,150,.4);  --tc1:#2bb3b1; --tc2:#7fd9d6; --th:#1d8583; }
+    .t-mint   { --t1:#f0fbf4; --t2:#e0f6e9; --tb:#97d8b3; --ts:rgba(40,160,100,.4);  --tc1:#34b37e; --tc2:#86dcb0; --th:#23875c; }
+    .t-butter { --t1:#fffbea; --t2:#fff3cc; --tb:#efd27c; --ts:rgba(210,160,20,.4);  --tc1:#e0a91b; --tc2:#ffd25e; --th:#9c7206; }
+    .t-lilac  { --t1:#f6f2ff; --t2:#ebe3ff; --tb:#c3b2f0; --ts:rgba(120,90,220,.4);  --tc1:#8a6fe0; --tc2:#b9a5ff; --th:#6447c4; }
+    .t-pink   { --t1:#fff3f8; --t2:#ffe5ef; --tb:#f3aecb; --ts:rgba(220,80,140,.4);  --tc1:#e7609a; --tc2:#ff9cc4; --th:#c23c78; }
+    /* 시간표 교시별 메모 (들여쓰기) */
+    .sched-memo-wrap { display: flex; align-items: flex-start; gap: 6px; margin: -2px 0 2px 24px; }
+    .sched-memo-wrap::before { content: '└'; color: #8fb0e6; font-weight: 800; padding-top: 5px; }
+    .sched-memo { flex: 1; min-height: 30px; height: 30px; resize: none; overflow: hidden; padding: 5px 10px; border: 1.5px dashed #b9cdf0; border-radius: 10px; background: rgba(255,255,255,.75); font: inherit; font-size: .85em; line-height: 1.4; outline: none; box-sizing: border-box; color: var(--ink); }
+    .sched-memo:focus { border-style: solid; border-color: #5b8def; background: #fff; }
+    .sched-memo.has { background: #fffbe6; border: 1.5px solid #f0d27a; }
+    /* 기간 반복 안내 */
+    .nt-range { display: flex; align-items: center; gap: 6px; }
+    .nt-range input[type="date"] { flex: 1; min-width: 0; padding: 6px 8px; border: 2px solid var(--line); border-radius: 10px; background: #fff; font: inherit; font-size: .85em; }
+    .nt-presets { display: flex; flex-wrap: wrap; gap: 4px; }
+    .nt-presets button { border: 1.5px solid #c3b2f0; background: #fff; color: #6447c4; border-radius: 999px; padding: 2px 9px; font: inherit; font-size: .78em; font-weight: 700; cursor: pointer; }
+    .nt-presets button:hover { background: #ebe3ff; }
+    .nt-rep { display: inline-block; font-size: .8em; font-weight: 800; color: #6447c4; background: #ebe3ff; border-radius: 999px; padding: 0 7px; margin-left: 2px; }
     /* ✅ 할 일 관리 상자: 산호빛으로 눈에 띄게 */
     .daily-card.todo-card { background: linear-gradient(160deg, #fff4ec 0%, #ffe9dc 100%); border: 2.5px solid #f6a98a; box-shadow: 0 10px 24px -12px rgba(232,110,74,.45), var(--shadow); position: relative; }
     .daily-card.todo-card::before { content: ''; position: absolute; left: 18px; right: 18px; top: -2.5px; height: 6px; border-radius: 0 0 6px 6px; background: linear-gradient(90deg, #ff8a65, #ffb26b); }
@@ -883,7 +910,7 @@
 
    
     <!-- 주간 미니 캘린더 (월~일 1줄 요약) -->
-    <div class="mini-week-wrap">
+    <div class="mini-week-wrap dbox t-teal">
       <div class="mini-week-head">
         <span>📆 주간 미니 캘린더 <small style="font-weight:500;">(날짜를 클릭하면 해당 날짜 교무실로 전환됩니다)</small></span>
         <span id="miniWeekRangeLabel"></span>
@@ -893,9 +920,9 @@
 
     <!-- 상단 2단: 좌(시간표+행사) / 우(고도화된 할 일 & 언젠가 할 일) -->
     <div class="daily-main-grid">
-      <div class="daily-card">
+      <div class="daily-card dbox t-blue">
         <div class="daily-card-head">
-          <h4>🕒 오늘의 시간표 &amp; 이주의 행사</h4>
+          <h4>🕒 오늘의 시간표</h4>
           <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
             <span id="todayOverrideBadge" class="badge-ov" style="display:none;">✨ 하루 수업 변경중</span>
             <span id="todayBaseBadge" class="badge-base" style="display:none;">기본시간표</span>
@@ -904,7 +931,6 @@
           </div>
         </div>
 
-        <div id="dailyEvents" class="event-box">날짜를 선택해 주세요.</div>
         <div id="dailyTodaySchedule" class="sched-list"></div>
         <div id="dailyTomorrowSchedule" class="tomorrow-mini"></div>
       </div>
@@ -963,7 +989,7 @@
     <!-- 중단 빠른 기록 트리오: 관찰일지 / 교무메모 / 구분별 안내 -->
     <div class="daily-trio-grid">
       <!-- 1) 오늘의 관찰일지 -->
-      <div class="quick-card">
+      <div class="quick-card dbox t-mint">
         <div class="daily-card-head" style="margin-bottom:4px;">
           <h4>🔍 오늘의 관찰일지</h4>
           <button type="button" class="btn-xs" onclick="openObsFullModal()">전체 조회·인쇄</button>
@@ -981,7 +1007,7 @@
       </div>
 
       <!-- 2) 오늘의 교무메모 -->
-      <div class="quick-card">
+      <div class="quick-card dbox t-butter">
         <div class="daily-card-head" style="margin-bottom:4px;">
           <h4>📌 오늘의 교무메모</h4>
           <button type="button" class="btn-xs" onclick="openMemoFullModal()">전체 조회·검색·인쇄</button>
@@ -994,10 +1020,10 @@
         <div id="dailyMemoQuickList" class="quick-list"></div>
       </div>
 
-      <!-- 3) 구분별 안내 (안내_DB) -->
-      <div class="quick-card">
+      <!-- 3) 기간 반복 안내 (안내_DB, 5열=종료일) -->
+      <div class="quick-card dbox t-lilac">
         <div class="daily-card-head" style="margin-bottom:4px;">
-          <h4>📣 구분별 안내</h4>
+          <h4>📣 기간 반복 안내</h4>
           <button type="button" class="btn-xs" onclick="openNoticeFullModal()">전체 조회·검색</button>
         </div>
         <div class="quick-form">
@@ -1006,9 +1032,21 @@
             <option value="학년안내">[학년안내]</option>
             <option value="학교안내">[학교안내]</option>
           </select>
-          <textarea id="dailyNoticeContent" placeholder="안내 사항을 입력하면 즉시 저장됩니다."></textarea>
+          <div class="nt-range">
+            <input type="date" id="dailyNoticeStart" title="시작일">
+            <span style="color:#94a3b8; font-weight:800;">~</span>
+            <input type="date" id="dailyNoticeEnd" title="종료일 (비우면 하루만)">
+          </div>
+          <div class="nt-presets">
+            <button type="button" onclick="noticeRangePreset('day')">하루만</button>
+            <button type="button" onclick="noticeRangePreset('fri')">이번 주 금요일까지</button>
+            <button type="button" onclick="noticeRangePreset('w1')">1주</button>
+            <button type="button" onclick="noticeRangePreset('w2')">2주</button>
+            <button type="button" onclick="noticeRangePreset('m1')">한 달</button>
+          </div>
+          <textarea id="dailyNoticeContent" placeholder="안내 내용을 입력하세요. 정한 기간 동안 날마다 보여요."></textarea>
           <div style="display:flex; justify-content:space-between; align-items:center; gap:6px;">
-            <span style="font-size:.75em; color:#2d735a; font-weight:700;">* [학생안내]는 알림장에 자동 반영</span>
+            <span style="font-size:.75em; color:#6447c4; font-weight:700;">* [학생안내]는 기간 동안 날마다 알림장에 반영</span>
             <button type="button" class="btn-add-todo" onclick="addDailyNotice()">안내 저장</button>
           </div>
         </div>
@@ -1026,7 +1064,7 @@
     </div>
 
     <!-- 하단 전체 폭 카드: 스마트 알림장 (접기/펼치기 토글 포함) -->
-    <div class="alrimjang-full-card">
+    <div class="alrimjang-full-card dbox t-pink">
       <div class="daily-card-head" style="margin-bottom:0; border-bottom:none; padding-bottom:0;">
         <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
           <h4>📝 스마트 알림장</h4>
@@ -1856,7 +1894,7 @@
   <div id="noticeFullModal" class="modal">
     <div class="modal-content" style="max-width: 900px; padding: 24px;">
       <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; border-bottom:2px solid var(--line); padding-bottom:10px; margin-bottom:14px;">
-        <h3 style="margin:0;">📣 구분별 안내 전체 조회 · 검색</h3>
+        <h3 style="margin:0;">📣 기간 반복 안내 전체 조회 · 검색</h3>
         <div style="display:flex; gap:8px;">
           <button type="button" class="btn-print-mini" onclick="printNoticeAll()">🖨️ 인쇄</button>
           <button type="button" class="btn-close" onclick="closeNoticeFullModal()">닫기</button>
@@ -1878,7 +1916,9 @@
       </div>
       <div class="rec-form">
         <div class="rec-form-row">
-          <input type="date" id="noticeDate" style="width: 140px; flex-shrink: 0;">
+          <input type="date" id="noticeDate" style="width: 140px; flex-shrink: 0;" title="시작일">
+          <span style="color:#94a3b8; font-weight:bold;">~</span>
+          <input type="date" id="noticeEnd" style="width: 140px; flex-shrink: 0;" title="종료일 (비우면 하루만)">
           <select id="noticeCat" style="width: 130px; flex-shrink: 0;">
             <option value="학생안내">학생안내</option>
             <option value="학년안내">학년안내</option>
@@ -1889,7 +1929,7 @@
         </div>
       </div>
       <table class="rec-table">
-        <thead><tr><th class="date-col">날짜</th><th style="width:14%;">구분</th><th>안내 내용</th><th style="width:14%;">수정/삭제</th></tr></thead>
+        <thead><tr><th class="date-col" style="width:190px;">날짜(기간)</th><th style="width:14%;">구분</th><th>안내 내용</th><th style="width:14%;">수정/삭제</th></tr></thead>
         <tbody id="noticeTableBody"></tbody>
       </table>
     </div>
@@ -1901,7 +1941,8 @@
       <h3 style="margin-top:0; border-bottom: 2px solid #f1f5f9; padding-bottom: 10px;">✏️ 안내 수정</h3>
       <input type="hidden" id="noticeEditId">
       <div style="display:flex; gap:10px; margin-bottom:12px; flex-wrap:wrap;">
-        <div><label style="font-weight:700; color:var(--main-dark);">날짜</label><br><input type="date" id="noticeEditDate" style="padding:8px 10px; border:2px solid var(--line); border-radius:12px; margin-top:4px;"></div>
+        <div><label style="font-weight:700; color:var(--main-dark);">시작일</label><br><input type="date" id="noticeEditDate" style="padding:8px 10px; border:2px solid var(--line); border-radius:12px; margin-top:4px;"></div>
+        <div><label style="font-weight:700; color:var(--main-dark);">종료일 <small style="font-weight:500; color:#94a3b8;">(비우면 하루만)</small></label><br><input type="date" id="noticeEditEnd" style="padding:8px 10px; border:2px solid var(--line); border-radius:12px; margin-top:4px;"></div>
         <div><label style="font-weight:700; color:var(--main-dark);">구분</label><br>
           <select id="noticeEditCat" style="padding:8px 12px; border:2px solid var(--line); border-radius:12px; margin-top:4px; width:auto;">
             <option value="학생안내">학생안내</option>
@@ -2001,7 +2042,7 @@
     }
 
     /* ===== 사용자 설정 ===== */
-    const SETTING_KEYS = ['hk_subj_colors', 'hk_theme_color', 'hk_theme_bg', 'hk_menu_title_color', 'hk_warehouse_url', 'hk_warehouse_links', 'hk_api_key', 'hk_uni_headers', 'hk_ai_cols', 'hk_ai_headers', 'hk_timer_presets', 'hk_timer_groups', 'hk_timer_alarms', 'hk_timer_sound', 'hk_timer_cycle', 'hk_roster_cols', 'hk_tab_order', 'hk_body_font', 'hk_uni_coltypes'];
+    const SETTING_KEYS = ['hk_subj_colors', 'hk_theme_color', 'hk_theme_bg', 'hk_menu_title_color', 'hk_warehouse_url', 'hk_warehouse_links', 'hk_api_key', 'hk_uni_headers', 'hk_ai_cols', 'hk_ai_headers', 'hk_timer_presets', 'hk_timer_groups', 'hk_timer_alarms', 'hk_timer_sound', 'hk_timer_cycle', 'hk_roster_cols', 'hk_tab_order', 'hk_body_font', 'hk_uni_coltypes', 'hk_period_memos'];
     const DEFAULT_MENU_TITLE_COLOR = '#54728f';
     function lsGet(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
     function lsSet(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
@@ -2532,10 +2573,8 @@
       currentDailyData = data;
       renderWeeklyMiniCalendar(data);
       renderTodayScheduleCard(data);
-      let eventsHtml = data.weekEvents && data.weekEvents.length > 0
-        ? data.weekEvents.map(e => `<div>✔️ ${escapeHtml(e)}</div>`).join('')
-        : "<div style='color:#94a3b8; font-weight:normal;'>이번 주 등록된 행사가 없습니다.</div>";
-      document.getElementById('dailyEvents').innerHTML = eventsHtml;
+      const ntS = document.getElementById('dailyNoticeStart'), ntE = document.getElementById('dailyNoticeEnd');
+      if (ntS) { ntS.value = document.getElementById('dailyDate').value || getTodayStr(); if (ntE) ntE.value = ''; }
 
       if (data.alrimjangInputs) {
         restoreAlrimFields(data.alrimjangInputs);
@@ -2592,14 +2631,18 @@
       if (!data.todaySchedule || data.todaySchedule.length === 0) {
         todayBox.innerHTML = '<div style="color:#94a3b8; padding:12px; text-align:center; background:#f8fafc; border-radius:12px;">오늘 등록된 수업이 없습니다.</div>';
       } else {
+        const memoDate = document.getElementById('dailyDate').value || getTodayStr();
         todayBox.innerHTML = data.todaySchedule.map(s => {
           let bg = subjectColors[s.subject] || '#eef3f8';
+          let memo = getPeriodMemo(memoDate, s.period);
           return `<div class="sched-row">
             <span class="sched-period">${s.period}교시</span>
             <span class="sched-subj" style="background:${bg};">${escapeHtml(s.subject)}</span>
             <span class="sched-content">${escapeHtml(s.content || (data.todayScheduleSource === 'base' ? '기본시간표' : ''))}</span>
-          </div>`;
+          </div>
+          <div class="sched-memo-wrap"><textarea class="sched-memo${memo.trim() ? ' has' : ''}" data-date="${memoDate}" data-p="${s.period}" rows="1" placeholder="📝 ${s.period}교시 메모 (준비물, 할 말 등)" oninput="periodMemoInput(this)" onblur="periodMemoFlush()">${escapeHtml(memo)}</textarea></div>`;
         }).join('');
+        todayBox.querySelectorAll('.sched-memo').forEach(periodMemoGrow);
       }
 
       const nextBox = document.getElementById('dailyTomorrowSchedule');
@@ -2608,6 +2651,33 @@
       let nextEv = (data.nextEvents && data.nextEvents.length) ? `<div style="margin-top:4px; color:#8a6a1c;">🚩 ${escapeHtml(data.nextEvents.join(', '))}</div>` : '';
       nextBox.innerHTML = `<div><b>다음 등교일 (${escapeHtml(data.nextDateStr)})</b>${nextOv}: ${escapeHtml(nextSubjs || '수업 없음')}</div>${nextEv}`;
     }
+
+    // 📝 시간표 교시별 메모: 설정(hk_period_memos)에 {날짜:{교시:메모}}로 저장, 200일 지난 메모는 정리
+    function periodMemoMap() { try { return JSON.parse(getSetting('hk_period_memos', '{}')) || {}; } catch (e) { return {}; } }
+    function getPeriodMemo(date, p) { const d = periodMemoMap()[date]; return (d && d[p]) ? String(d[p]) : ''; }
+    function periodMemoGrow(el) { el.style.height = 'auto'; el.style.height = Math.max(30, el.scrollHeight + 2) + 'px'; }
+    let periodMemoTimer = null, periodMemoPending = {};
+    function periodMemoInput(el) {
+      periodMemoGrow(el); el.classList.toggle('has', !!el.value.trim());
+      periodMemoPending[el.dataset.date + '|' + el.dataset.p] = { date: el.dataset.date, p: el.dataset.p, v: el.value };
+      clearTimeout(periodMemoTimer); periodMemoTimer = setTimeout(periodMemoFlush, 900);
+    }
+    function periodMemoFlush() {
+      clearTimeout(periodMemoTimer);
+      const items = Object.values(periodMemoPending); if (!items.length) return;
+      periodMemoPending = {};
+      const map = periodMemoMap();
+      items.forEach(it => {
+        if (it.v.trim()) { (map[it.date] = map[it.date] || {})[it.p] = it.v; }
+        else if (map[it.date]) { delete map[it.date][it.p]; if (!Object.keys(map[it.date]).length) delete map[it.date]; }
+      });
+      const c = parseYmd(getTodayStr()); c.setDate(c.getDate() - 200);
+      const cut = c.getFullYear() + '-' + String(c.getMonth() + 1).padStart(2, '0') + '-' + String(c.getDate()).padStart(2, '0');
+      Object.keys(map).forEach(k => { if (k < cut) delete map[k]; });
+      setSetting('hk_period_memos', JSON.stringify(map));
+      showStatus('📝 수업 메모 저장됨', 'green');
+    }
+    window.addEventListener('beforeunload', () => { try { periodMemoFlush(); } catch (e) {} });
 
     function openDailyOverrideModal() {
       const dateStr = document.getElementById('dailyDate').value;
@@ -3273,11 +3343,27 @@
     }
 
     let noticeById = {};
+    // 📣 기간 반복 안내: 시작일(date) ~ 종료일(endDate, 비면 하루) 동안 날마다 보임
+    function noticeEnd(n) { return (n.endDate && n.endDate > n.date) ? n.endDate : n.date; }
+    function noticeActiveOn(n, d) { return !!d && n.date <= d && d <= noticeEnd(n); }
+    function noticeRangeText(n) { return noticeEnd(n) !== n.date ? `${n.date} ~ ${noticeEnd(n)}` : n.date; }
+    function noticeYmd(d) { return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
+    function noticeRangePreset(kind) {
+      const sEl = document.getElementById('dailyNoticeStart'), eEl = document.getElementById('dailyNoticeEnd');
+      if (!sEl.value) sEl.value = document.getElementById('dailyDate').value || getTodayStr();
+      const d = parseYmd(sEl.value);
+      if (kind === 'day') { eEl.value = ''; return; }
+      if (kind === 'fri') d.setDate(d.getDate() + ((5 - d.getDay() + 7) % 7));
+      else if (kind === 'w1') d.setDate(d.getDate() + 6);
+      else if (kind === 'w2') d.setDate(d.getDate() + 13);
+      else if (kind === 'm1') { d.setMonth(d.getMonth() + 1); d.setDate(d.getDate() - 1); }
+      eEl.value = noticeYmd(d) === sEl.value ? '' : noticeYmd(d);
+    }
     function syncDailyStudentNotices() {
       if (!currentDailyData) return;
       const dateStr = document.getElementById('dailyDate').value;
       const notices = cacheData.notices || [];
-      const stList = notices.filter(n => n.date === dateStr && n.category === '학생안내').map(n => n.content);
+      const stList = notices.filter(n => noticeActiveOn(n, dateStr) && n.category === '학생안내').map(n => n.content);
       currentDailyData.todayStudentNotices = stList;
       if (cacheData.daily[dateStr]) cacheData.daily[dateStr].todayStudentNotices = stList;
       updateAlrimjangLive();
@@ -3297,29 +3383,36 @@
       }).getNotices();
     }
     function addDailyNotice() {
-      let date = document.getElementById('dailyDate').value || getTodayStr();
+      let date = document.getElementById('dailyNoticeStart').value || document.getElementById('dailyDate').value || getTodayStr();
+      let end = document.getElementById('dailyNoticeEnd').value || '';
       let cat = document.getElementById('dailyNoticeCat').value;
       let ta = document.getElementById('dailyNoticeContent');
       let content = ta.value.trim();
       if (!content) return alert('⚠️ 안내 내용을 입력해 주세요.');
+      if (end && end < date) return alert('⚠️ 종료일이 시작일보다 앞이에요.');
+      if (end === date) end = '';
       ta.value = '';
       showStatus('안내 저장 중...', 'yellow');
       google.script.run.withSuccessHandler(() => {
         reloadNotices(true, true);
-        showStatus(cat === '학생안내' ? '✅ [학생안내] 저장 및 알림장 반영 완료!' : '✅ 안내를 저장했습니다.', 'green');
-      }).addNotice(date, cat, content);
+        const rng = end ? ` (${date} ~ ${end} 날마다)` : '';
+        showStatus((cat === '학생안내' ? '✅ [학생안내] 저장 및 알림장 반영 완료!' : '✅ 안내를 저장했습니다.') + rng, 'green');
+      }).addNotice(date, cat, content, end);
     }
     function addNoticeFromModal() {
       let date = document.getElementById('noticeDate').value || getTodayStr();
+      let end = document.getElementById('noticeEnd').value || '';
       let cat = document.getElementById('noticeCat').value;
       let inp = document.getElementById('noticeContent');
       let content = inp.value.trim();
       if (!date || !content) return alert('⚠️ 날짜와 안내 내용을 입력해 주세요.');
-      inp.value = '';
+      if (end && end < date) return alert('⚠️ 종료일이 시작일보다 앞이에요.');
+      if (end === date) end = '';
+      inp.value = ''; document.getElementById('noticeEnd').value = '';
       google.script.run.withSuccessHandler(() => {
         reloadNotices(true, true);
         showStatus('✅ 안내를 저장했습니다.', 'green');
-      }).addNotice(date, cat, content);
+      }).addNotice(date, cat, content, end);
     }
     function renderDailyNoticeQuick() {
       const box = document.getElementById('dailyNoticeQuickList');
@@ -3332,15 +3425,15 @@
       (cacheData.notices || []).forEach(n => { noticeById[n.id] = n; });
       let list = (cacheData.notices || []).slice();
       if (cat) list = list.filter(n => n.category === cat);
-      if (q) list = list.filter(n => String(n.content).toLowerCase().indexOf(q) !== -1 || String(n.date).indexOf(q) !== -1 || String(n.category).indexOf(q) !== -1);
-      else list = list.filter(n => n.date === dateStr);
+      if (q) list = list.filter(n => String(n.content).toLowerCase().indexOf(q) !== -1 || noticeRangeText(n).indexOf(q) !== -1 || String(n.category).indexOf(q) !== -1);
+      else list = list.filter(n => noticeActiveOn(n, dateStr));
       if (!list.length) {
-        box.innerHTML = `<div style="color:#94a3b8; font-size:.9em; padding:8px 0;">${(q || cat) ? '조건에 맞는 안내가 없습니다.' : '오늘 등록된 안내가 없습니다.'}</div>`;
+        box.innerHTML = `<div style="color:#94a3b8; font-size:.9em; padding:8px 0;">${(q || cat) ? '조건에 맞는 안내가 없습니다.' : '이 날 보여 줄 안내가 없습니다.'}</div>`;
         return;
       }
       box.innerHTML = list.slice(0, 20).map(n => `<div class="quick-item">
         <div class="quick-item-top">
-          <span><span class="notice-cat-chip notice-cat-${escapeHtml(n.category)}">[${escapeHtml(n.category)}]</span> ${escapeHtml(n.date)}</span>
+          <span><span class="notice-cat-chip notice-cat-${escapeHtml(n.category)}">[${escapeHtml(n.category)}]</span> ${escapeHtml(noticeRangeText(n))}${noticeEnd(n) !== n.date ? '<span class="nt-rep">🔁 날마다</span>' : ''}</span>
           <span><button class="btn-edit-rec" style="padding:1px 7px; font-size:.85em;" onclick="openNoticeEdit('${n.id}')">✏️</button><button class="btn-del-rec" style="font-size:1em;" onclick="delNoticeLog('${n.id}')">✖</button></span>
         </div>
         <div style="white-space:pre-wrap;">${highlightText(n.content, q)}</div>
@@ -3358,7 +3451,7 @@
       const sortMode = document.getElementById('noticeSortMode') ? document.getElementById('noticeSortMode').value : 'dateDesc';
       let list = (cacheData.notices || []).slice();
       if (cat) list = list.filter(n => n.category === cat);
-      if (q) list = list.filter(n => String(n.content).toLowerCase().indexOf(q) !== -1 || String(n.date).indexOf(q) !== -1);
+      if (q) list = list.filter(n => String(n.content).toLowerCase().indexOf(q) !== -1 || noticeRangeText(n).indexOf(q) !== -1);
       const byDate = (a, b) => a.date < b.date ? -1 : (a.date > b.date ? 1 : 0);
       if (sortMode === 'dateAsc') list.sort(byDate); else list.sort((a, b) => byDate(b, a));
       return list;
@@ -3373,7 +3466,7 @@
       if (cntEl) cntEl.textContent = (q ? '검색 결과 ' : '전체 ') + list.length + '건';
       if (!list.length) { tbody.innerHTML = '<tr><td colspan="4" style="color:#94a3b8;">등록된 안내가 없습니다.</td></tr>'; return; }
       tbody.innerHTML = list.map(n => `<tr id="notice_tr_${n.id}">
-        <td>${escapeHtml(n.date)}</td>
+        <td>${escapeHtml(noticeRangeText(n))}${noticeEnd(n) !== n.date ? '<br><span class="nt-rep">🔁 날마다</span>' : ''}</td>
         <td><span class="notice-cat-chip notice-cat-${escapeHtml(n.category)}">[${escapeHtml(n.category)}]</span></td>
         <td style="text-align:left; white-space:pre-wrap;">${highlightText(n.content, q)}</td>
         <td><button class="btn-edit-rec" title="수정" onclick="openNoticeEdit('${n.id}')">✏️</button><button class="btn-del-rec" onclick="delNoticeLog('${n.id}')">✖</button></td>
@@ -3383,6 +3476,7 @@
       const n = noticeById[id]; if (!n) return alert('안내를 찾지 못했습니다.');
       document.getElementById('noticeEditId').value = id;
       document.getElementById('noticeEditDate').value = n.date;
+      document.getElementById('noticeEditEnd').value = noticeEnd(n) !== n.date ? noticeEnd(n) : '';
       document.getElementById('noticeEditCat').value = n.category;
       document.getElementById('noticeEditContent').value = n.content;
       document.getElementById('noticeEditModal').style.display = 'flex';
@@ -3391,9 +3485,12 @@
     function saveNoticeEdit() {
       const id = document.getElementById('noticeEditId').value;
       const date = document.getElementById('noticeEditDate').value;
+      let end = document.getElementById('noticeEditEnd').value || '';
       const cat = document.getElementById('noticeEditCat').value;
       const content = document.getElementById('noticeEditContent').value.trim();
       if (!date || !content) return alert('⚠️ 날짜와 내용을 입력해 주세요.');
+      if (end && end < date) return alert('⚠️ 종료일이 시작일보다 앞이에요.');
+      if (end === date) end = '';
       const btn = document.getElementById('noticeEditSaveBtn'); btn.disabled = true; btn.textContent = '저장 중...⏳';
       google.script.run.withSuccessHandler(res => {
         btn.disabled = false; btn.textContent = '저장';
@@ -3403,7 +3500,7 @@
       }).withFailureHandler(err => {
         btn.disabled = false; btn.textContent = '저장';
         alert('⚠️ ' + (err && err.message ? err.message : err));
-      }).updateNotice(id, date, cat, content);
+      }).updateNotice(id, date, cat, content, end);
     }
     function delNoticeLog(id) {
       if (!confirm('이 안내를 삭제하시겠습니까?')) return;
@@ -3417,9 +3514,9 @@
     function printNoticeAll() {
       const rows = sortByDateAsc(noticeFilteredList());
       if (!rows.length) return alert('인쇄할 안내가 없습니다.');
-      let html = '<table class="pr-table"><thead><tr><th style="width:100px;">날짜</th><th style="width:90px;">구분</th><th>안내 내용</th></tr></thead><tbody>';
-      rows.forEach(r => { html += '<tr><td style="text-align:center;">' + escapeHtml(r.date) + '</td><td style="text-align:center;">[' + escapeHtml(r.category) + ']</td><td class="pr-content">' + escapeHtml(r.content) + '</td></tr>'; });
-      printHtmlBlock('구분별 안내 기록', html + '</tbody></table>');
+      let html = '<table class="pr-table"><thead><tr><th style="width:120px;">날짜(기간)</th><th style="width:90px;">구분</th><th>안내 내용</th></tr></thead><tbody>';
+      rows.forEach(r => { html += '<tr><td style="text-align:center;">' + escapeHtml(noticeRangeText(r)) + '</td><td style="text-align:center;">[' + escapeHtml(r.category) + ']</td><td class="pr-content">' + escapeHtml(r.content) + '</td></tr>'; });
+      printHtmlBlock('기간 반복 안내 기록', html + '</tbody></table>');
     }
 
     let currentCalYear = new Date().getFullYear(); let currentCalMonth = new Date().getMonth() + 1;

@@ -375,7 +375,7 @@ var CACHE_CHUNK = 30000;        // 한글(3바이트) 기준 100KB 제한을 넘
 var CACHE_MAX_CHARS = 400000;   // 이보다 큰 시트는 캐시하지 않고 매번 직접 읽음
 var CACHED_SHEETS = ['주간/일일기록_DB', '알림장_DB', '학교행사', '교과차시', '학생명부', '할일_DB', '관찰일지_DB', '교무메모_DB', '출결_DB', '설정_DB', '기본시간표', '범용기록_DB', 'AI평가_DB', '예산장부_DB', '스마트메모_DB', '일일수업변경_DB', '안내_DB', '업무_DB'];
 var SETTING_KEYS = ['hk_subj_colors', 'hk_theme_color', 'hk_theme_bg', 'hk_menu_title_color', 'hk_warehouse_url', 'hk_warehouse_links', 'hk_api_key', 'hk_uni_headers', 'hk_ai_cols', 'hk_ai_headers',
-  'hk_timer_presets', 'hk_timer_groups', 'hk_timer_alarms', 'hk_timer_sound', 'hk_timer_cycle', 'hk_roster_cols', 'hk_tab_order', 'hk_body_font', 'hk_uni_coltypes'];
+  'hk_timer_presets', 'hk_timer_groups', 'hk_timer_alarms', 'hk_timer_sound', 'hk_timer_cycle', 'hk_roster_cols', 'hk_tab_order', 'hk_body_font', 'hk_uni_coltypes', 'hk_period_memos'];
 
 // 쓰기 함수 공통 락. dropNames 에 적은 시트의 캐시는 쓰기 직후(락 해제 전) 비움
 function withLock_(fn, dropNames) {
@@ -1162,11 +1162,12 @@ function getDashboardData(targetDateStr) {
   for (var ni = 1; ni < nData.length; ni++) {
     if (!nData[ni][0]) continue;
     var nDate = toDateStr(nData[ni][0], tz);
-    if (nDate === todayStr) {
+    var nEnd = nData[ni][4] ? (toDateStr(nData[ni][4], tz) || String(nData[ni][4])) : '';
+    if (nDate === todayStr || (nEnd && nEnd > nDate && nDate <= todayStr && todayStr <= nEnd)) {
       var nCat = String(nData[ni][1] || '').trim();
       var nContent = String(nData[ni][2] === null || nData[ni][2] === undefined ? '' : nData[ni][2]).trim();
       if (!nContent) continue;
-      result.todayAllNotices.push({ id: String(nData[ni][3] || ''), date: nDate, category: nCat, content: nContent });
+      result.todayAllNotices.push({ id: String(nData[ni][3] || ''), date: nDate, endDate: nEnd, category: nCat, content: nContent });
       if (nCat === '학생안내' || nCat === '[학생안내]') {
         result.todayStudentNotices.push(nContent);
       }
@@ -1594,8 +1595,8 @@ function initNoticeDB() {
   var sheet = ss.getSheetByName('안내_DB');
   if (!sheet) {
     sheet = ss.insertSheet('안내_DB');
-    sheet.appendRow(['날짜', '구분', '내용', 'ID']);
-    sheet.getRange("A1:D1").setBackground("#4a90e2").setFontColor("white").setFontWeight("bold");
+    sheet.appendRow(['날짜', '구분', '내용', 'ID', '종료일']);
+    sheet.getRange("A1:E1").setBackground("#4a90e2").setFontColor("white").setFontWeight("bold");
     sheet.getRange("A:A").setNumberFormat('@');
   }
   return sheet;
@@ -1619,6 +1620,7 @@ function getNotices() {
     notices.push({
       id: String(data[i][3] || ''),
       date: toDateStr(data[i][0], tz) || String(data[i][0] || ''),
+      endDate: data[i][4] ? (toDateStr(data[i][4], tz) || String(data[i][4])) : '',
       category: normalizeNoticeCat_(data[i][1]),
       content: String(data[i][2] === null || data[i][2] === undefined ? '' : data[i][2])
     });
@@ -1626,9 +1628,19 @@ function getNotices() {
   return notices;
 }
 
-function addNotice(dateStr, category, content) {
+// 안내_DB 5열(종료일): 비어 있으면 하루짜리, 있으면 시작일~종료일 동안 날마다 보임
+function noticeEndStr_(startStr, endStr) {
+  var e = endStr ? (toDateStr(endStr) || String(endStr)) : '';
+  return (e && e > startStr) ? e : '';
+}
+function ensureNoticeEndHeader_(sheet) {
+  if (!String(sheet.getRange(1, 5).getValue() || '').trim()) sheet.getRange(1, 5).setValue('종료일');
+}
+
+function addNotice(dateStr, category, content, endDateStr) {
   return withLock_(function () {
     var sheet = initNoticeDB();
+    ensureNoticeEndHeader_(sheet);
     var newId = Utilities.getUuid();
     var ds = toDateStr(dateStr) || String(dateStr || '');
     var cat = normalizeNoticeCat_(category);
@@ -1636,13 +1648,16 @@ function addNotice(dateStr, category, content) {
     var rowIdx = Math.max(sheet.getLastRow(), 1) + 1;
     sheet.getRange(rowIdx, 1).setNumberFormat('@').setValue(ds);
     sheet.getRange(rowIdx, 2, 1, 3).setValues([[cat, txt, newId]]);
-    return { id: newId, date: ds, category: cat, content: txt };
+    var es = noticeEndStr_(ds, endDateStr);
+    sheet.getRange(rowIdx, 5).setNumberFormat('@').setValue(es);
+    return { id: newId, date: ds, endDate: es, category: cat, content: txt };
   }, ['안내_DB']);
 }
 
-function updateNotice(id, dateStr, category, content) {
+function updateNotice(id, dateStr, category, content, endDateStr) {
   return withLock_(function () {
     var sheet = initNoticeDB();
+    ensureNoticeEndHeader_(sheet);
     var row = findRowById_(sheet, 4, id);
     if (row === -1) return { success: false, msg: '수정할 안내를 찾지 못했습니다. 새로고침 후 다시 시도해 주세요.' };
     var ds = toDateStr(dateStr) || String(dateStr || '');
@@ -1650,6 +1665,7 @@ function updateNotice(id, dateStr, category, content) {
     var txt = String(content || '').trim();
     sheet.getRange(row, 1).setNumberFormat('@').setValue(ds);
     sheet.getRange(row, 2, 1, 2).setValues([[cat, txt]]);
+    if (endDateStr !== undefined) sheet.getRange(row, 5).setNumberFormat('@').setValue(noticeEndStr_(ds, endDateStr));
     return { success: true };
   }, ['안내_DB']);
 }
