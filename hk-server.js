@@ -2172,6 +2172,37 @@ function createChecklistCore_(topic, dateStr) {
   }, [UNI_SHEET]);
 }
 
+// 2-1. 학생명부에 새로 생긴 학생(전입생 등)을 체크리스트에 추가
+function addChecklistStudents(topic, names) {
+  return withLock_(function () {
+    topic = String(topic || '').trim();
+    var sheet = initUniversalDB();
+    var lr = sheet.getLastRow();
+    var total = uniTotalCols_(), countIdx = uniCountCol_() - 1, tz = Session.getScriptTimeZone();
+    var all = lr >= 2 ? sheet.getRange(2, 1, lr - 1, total).getValues() : [];
+    var have = {}, date = '', cols = '';
+    all.forEach(function (r) {
+      if (String(r[2]).trim() !== topic) return;
+      have[uniStr_(r[4]).trim()] = true;
+      if (!date) date = toDateStr(r[1], tz) || uniStr_(r[1]);
+      if (!cols) cols = uniStr_(r[countIdx]);
+    });
+    if (!date) throw new Error('체크리스트를 찾지 못했습니다. 새로고침 후 다시 시도해 주세요.');
+    var roster = atDateYear_(date, function () { return getStudents(); });
+    var want = {}; (names || []).forEach(function (n) { want[String(n).trim()] = true; });
+    var rows = [];
+    roster.forEach(function (name, idx) {
+      if (have[name] || !want[name]) return;
+      var row = [Utilities.getUuid(), date, topic, String(idx + 1), name, ''];
+      for (var k = 0; k < UNI_MAX_COLS; k++) row.push('');
+      row.push(''); row.push(cols || String(UNI_DEFAULT_COLS));
+      rows.push(row);
+    });
+    if (rows.length) sheet.getRange(Math.max(lr, 1) + 1, 1, rows.length, total).setNumberFormat('@').setValues(rows);
+    return rows.length;
+  }, [UNI_SHEET]);
+}
+
 // 3. 한 줄 체크/해제
 function setChecklistChecked(id, checked) {
   return withLock_(function () {
@@ -3651,7 +3682,7 @@ callGeminiVision_ = function (key, prompt, imgs) {
 callGeminiText_ = function (key, prompt) { return hkGemini_(key, [{ text: prompt }], false); };
 
 return {
-  hkSetCtxYear, getYearsInfo, createSchoolYear, onOpen, getOrCreateClassCalendar, setupCustomCalendar, sortEventSheet, syncEventsToCalendarCore_, addSingleEvent, editSingleEvent, deleteMonthlyEvent, parseYmd, toDateStr, isClosedTitle, buildHolidayContext, isHolidayCtx, findEventRow, withLock_, cacheGetBig_, cacheVersion_, cachePutBig_, cacheDrop_, dropSheetCache_, clearAllCaches, onEdit, normalizeCell_, getSheetValues_, findRowById_, initSettingsDB, getSettings, saveSettingsBulk, saveSetting, getAllPeriods, getAllLastProgress, matchLessonIndex_, getInitData, getPreloadBundle, getWeekBundle, syncEventsToCalendar, doGet, getSubjects, getPeriodsForSubject, getBaseTimetable, saveBaseTimetable, getLastProgress, getSavedWeeklyData, saveWeeklyData, isRealHoliday, isHoliday, getWeekInfo, initDailyOverrideDB, getDailyOverridesMap_, getDailyOverride, saveDailyOverride, clearDailyOverride, resolveDaySchedule_, getDashboardData, saveAlrimjangInputs, initTodoDB, parseTodoPriority_, getTodos, getSomedayTodos, addTodo, updateTodo, toggleTodoStatus, deleteTodo, getMonthlyData, getStudents, getStudentsWithGender, ensureRowIds_, initObservationDB, getObservationLogs, addObservationLog, updateObservationLog, deleteObservationLog, initMemoDB, getTeacherMemos, addTeacherMemo, updateTeacherMemo, deleteTeacherMemo, initNoticeDB, normalizeNoticeCat_, getNotices, addNotice, updateNotice, deleteNotice, initEditorDB, loadEditorContent, saveEditorContent, initBudgetDB, getBudgetData, saveNewBudget, addBudgetEntry, editBudgetEntry, deleteBudgetEntry, deleteEntireBudget, getStudentPortfolio, initAttendanceDB, getAttendance, addAttendance, updateAttendanceDoc, deleteAttendance, editAttendance, uniNoteCol_, uniCountCol_, uniTotalCols_, initUniversalDB, uniStr_, uniIsChecked_, uniClampCols_, getUniversalData, createChecklist, setChecklistChecked, updateChecklistField, setChecklistCols, setChecklistAll, deleteChecklist, deleteUniversalRecord, getWebAppUrl, scanSelfCheck, testExternalAccess, getApiKey_, buildPlanPrompt_, aiHttpError_, callGeminiVision_, callOpenAiVision_, parseAiJson_, analyzePlanImage, addEventsBatch, initAiDB, aiStr_, getAiEvalData, aiRowFor_, saveAiOpinion, saveAiResult, aiAnonymize_, buildAiSource_, callGeminiText_, callOpenAiText_, generateAiComment, mdStr_, rosterGhost_, getRosterColSetting_, resolveRosterCols_, masterConf_, ensureMasterSheet_, masterDisplay_, masterVersion_, masterHeaderRows_, getMasterTable, getMasterBundle_, makeMasterBackup_, overwriteSheet_, validateMasterPayload_, renameBaseSubjects_, saveMasterTable, restoreMasterBackup, updateChecklist, hkEnsureBase, hkEventRows_, hkAfterEvents_, hkCalendarInfo, hkSetCalendarName, hkSetCalendarId, hkSetHolidays, hkHolidayStamp, workSheet_, workStr_, workLine_, workDate_, workDateInput_, workMoney_, workYear_, workList_, workClean_, workSplit_, workRow_, workParse_, workFind_, workWrite_, workEvents_, workSyncCalendar_, getWorkData, getWorkSafe_, saveWorkTask, setWorkItemDone, deleteWorkTask, workShiftDate_, copyWorkTask, workPrompt_, workAiClean_, analyzeWorkDoc, workOpenAi_, hkGemini_
+  hkSetCtxYear, getYearsInfo, createSchoolYear, addChecklistStudents, onOpen, getOrCreateClassCalendar, setupCustomCalendar, sortEventSheet, syncEventsToCalendarCore_, addSingleEvent, editSingleEvent, deleteMonthlyEvent, parseYmd, toDateStr, isClosedTitle, buildHolidayContext, isHolidayCtx, findEventRow, withLock_, cacheGetBig_, cacheVersion_, cachePutBig_, cacheDrop_, dropSheetCache_, clearAllCaches, onEdit, normalizeCell_, getSheetValues_, findRowById_, initSettingsDB, getSettings, saveSettingsBulk, saveSetting, getAllPeriods, getAllLastProgress, matchLessonIndex_, getInitData, getPreloadBundle, getWeekBundle, syncEventsToCalendar, doGet, getSubjects, getPeriodsForSubject, getBaseTimetable, saveBaseTimetable, getLastProgress, getSavedWeeklyData, saveWeeklyData, isRealHoliday, isHoliday, getWeekInfo, initDailyOverrideDB, getDailyOverridesMap_, getDailyOverride, saveDailyOverride, clearDailyOverride, resolveDaySchedule_, getDashboardData, saveAlrimjangInputs, initTodoDB, parseTodoPriority_, getTodos, getSomedayTodos, addTodo, updateTodo, toggleTodoStatus, deleteTodo, getMonthlyData, getStudents, getStudentsWithGender, ensureRowIds_, initObservationDB, getObservationLogs, addObservationLog, updateObservationLog, deleteObservationLog, initMemoDB, getTeacherMemos, addTeacherMemo, updateTeacherMemo, deleteTeacherMemo, initNoticeDB, normalizeNoticeCat_, getNotices, addNotice, updateNotice, deleteNotice, initEditorDB, loadEditorContent, saveEditorContent, initBudgetDB, getBudgetData, saveNewBudget, addBudgetEntry, editBudgetEntry, deleteBudgetEntry, deleteEntireBudget, getStudentPortfolio, initAttendanceDB, getAttendance, addAttendance, updateAttendanceDoc, deleteAttendance, editAttendance, uniNoteCol_, uniCountCol_, uniTotalCols_, initUniversalDB, uniStr_, uniIsChecked_, uniClampCols_, getUniversalData, createChecklist, setChecklistChecked, updateChecklistField, setChecklistCols, setChecklistAll, deleteChecklist, deleteUniversalRecord, getWebAppUrl, scanSelfCheck, testExternalAccess, getApiKey_, buildPlanPrompt_, aiHttpError_, callGeminiVision_, callOpenAiVision_, parseAiJson_, analyzePlanImage, addEventsBatch, initAiDB, aiStr_, getAiEvalData, aiRowFor_, saveAiOpinion, saveAiResult, aiAnonymize_, buildAiSource_, callGeminiText_, callOpenAiText_, generateAiComment, mdStr_, rosterGhost_, getRosterColSetting_, resolveRosterCols_, masterConf_, ensureMasterSheet_, masterDisplay_, masterVersion_, masterHeaderRows_, getMasterTable, getMasterBundle_, makeMasterBackup_, overwriteSheet_, validateMasterPayload_, renameBaseSubjects_, saveMasterTable, restoreMasterBackup, updateChecklist, hkEnsureBase, hkEventRows_, hkAfterEvents_, hkCalendarInfo, hkSetCalendarName, hkSetCalendarId, hkSetHolidays, hkHolidayStamp, workSheet_, workStr_, workLine_, workDate_, workDateInput_, workMoney_, workYear_, workList_, workClean_, workSplit_, workRow_, workParse_, workFind_, workWrite_, workEvents_, workSyncCalendar_, getWorkData, getWorkSafe_, saveWorkTask, setWorkItemDone, deleteWorkTask, workShiftDate_, copyWorkTask, workPrompt_, workAiClean_, analyzeWorkDoc, workOpenAi_, hkGemini_
 };
 };
 })(typeof window !== 'undefined' ? window : globalThis);

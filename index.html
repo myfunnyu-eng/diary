@@ -629,6 +629,8 @@
     /* ===== 📝 체크리스트 (자유 기록 칸 확장) ===== */
     .uni-scroll { overflow-x: auto; }
     /* 체크리스트 머리글 고정: 표 안에서 세로로 스크롤하고 머리글은 위에 붙어 있음 */
+    .uni-missing { display: none; gap: 10px; align-items: center; flex-wrap: wrap; margin: 0 0 10px; padding: 10px 14px; border-radius: 14px; background: #fff4d6; border: 2px solid #f0c36d; color: #7a5200; font-size: .92em; }
+    .uni-missing button { border: none; background: #e0a91b; color: #fff; padding: 6px 12px; border-radius: 999px; font: inherit; font-weight: 800; cursor: pointer; }
     #uniMain .uni-scroll { overflow: auto; max-height: calc(100vh - 110px); overscroll-behavior: contain; border-radius: 14px; }
     #uniMain #uniTable { margin-top: 0; border-collapse: separate; border-spacing: 0; }
     #uniTable thead th { position: sticky; top: 0; z-index: 3; background: var(--main-soft); box-shadow: 0 3px 6px -3px rgba(60,90,120,.35); }
@@ -4758,18 +4760,43 @@ function cancelEditLink() {
       renderUniversal();
     }
 
+    // 학생명부에는 있는데 이 체크리스트에는 없는 학생(전입생 등) 알려 주고 한 번에 추가
+    function uniMissingStudents(topic, rows) {
+      if (!rows.length || !hkInViewYear(rows[0].date)) return [];
+      const have = new Set(rows.map(r => String(r.student).trim()));
+      return (cacheData.students || []).map((n, i) => ({ name: String(n).trim(), no: i + 1 })).filter(x => x.name && !have.has(x.name));
+    }
+    function uniRenderMissing(topic, rows) {
+      let bar = document.getElementById('uniMissingBar');
+      if (!bar) { bar = document.createElement('div'); bar.id = 'uniMissingBar'; bar.className = 'uni-missing'; const m = document.getElementById('uniMain'); m.parentNode.insertBefore(bar, m); }
+      const miss = uniMissingStudents(topic, rows);
+      if (!miss.length) { bar.style.display = 'none'; return; }
+      bar.innerHTML = `<span>👋 학생명부에 있는데 이 체크리스트에 없는 학생: <b>${miss.map(x => x.no + '번 ' + escapeHtml(x.name)).join(', ')}</b></span><button type="button" onclick="uniAddMissing()">➕ 체크리스트에 추가</button>`;
+      bar.style.display = 'flex';
+    }
+    function uniAddMissing() {
+      const topic = document.getElementById('uniTopicSelector').value; if (!topic) return;
+      const miss = uniMissingStudents(topic, uniData.records.filter(r => r.topic === topic)); if (!miss.length) return;
+      const btn = document.querySelector('#uniMissingBar button'); if (btn) { btn.disabled = true; btn.textContent = '추가하는 중...⏳'; }
+      google.script.run.withSuccessHandler(n => {
+        showStatus(`✅ ${n}명을 '${topic}'에 추가했어요.`, 'green');
+        loadUniversal(true);
+      }).withFailureHandler(err => { if (btn) { btn.disabled = false; btn.textContent = '➕ 체크리스트에 추가'; } alert('⚠️ ' + (err && err.message || err)); }).addChecklistStudents(topic, miss.map(x => x.name));
+    }
+
     function renderUniversal() {
       const topic = document.getElementById('uniTopicSelector').value;
       const emptyMsg = document.getElementById('uniEmptyMsg'), main = document.getElementById('uniMain'), delBtn = document.getElementById('btnUniDelete');
       document.getElementById('btnUniEdit').style.display = topic ? 'inline-block' : 'none';
       if (!topic) {
         emptyMsg.innerHTML = (uniData.topics.length === 0) ? "👆 아직 체크리스트가 없습니다. [새 체크리스트 만들기]를 눌러주세요!" : "👆 상단에서 체크리스트 주제를 선택해주세요.";
-        emptyMsg.style.display = 'block'; main.style.display = 'none'; delBtn.style.display = 'none'; return;
+        emptyMsg.style.display = 'block'; main.style.display = 'none'; delBtn.style.display = 'none'; const mb = document.getElementById('uniMissingBar'); if (mb) mb.style.display = 'none'; return;
       }
       emptyMsg.style.display = 'none'; main.style.display = 'block'; delBtn.style.display = 'inline-block';
       const n = uniTopicCols(topic); const headers = (uniData.headers || []).slice(0, n);
       document.getElementById('uniColsLabel').textContent = '기록 칸 ' + n + '개';
       const rows = uniData.records.filter(r => r.topic === topic);
+      uniRenderMissing(topic, rows);
       document.getElementById('uniTitle').textContent = '📝 ' + topic + (rows.length ? '  (' + rows[0].date + ')' : '');
 
       // 표 머리글: 번호 / 이름 / 체크 / 자유 기록 칸들 / 비고 / 삭제
