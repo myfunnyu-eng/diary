@@ -375,7 +375,7 @@ var CACHE_CHUNK = 30000;        // 한글(3바이트) 기준 100KB 제한을 넘
 var CACHE_MAX_CHARS = 400000;   // 이보다 큰 시트는 캐시하지 않고 매번 직접 읽음
 var CACHED_SHEETS = ['주간/일일기록_DB', '알림장_DB', '학교행사', '교과차시', '학생명부', '할일_DB', '관찰일지_DB', '교무메모_DB', '출결_DB', '설정_DB', '기본시간표', '범용기록_DB', 'AI평가_DB', '예산장부_DB', '스마트메모_DB', '일일수업변경_DB', '안내_DB', '업무_DB'];
 var SETTING_KEYS = ['hk_subj_colors', 'hk_theme_color', 'hk_theme_bg', 'hk_menu_title_color', 'hk_warehouse_url', 'hk_warehouse_links', 'hk_api_key', 'hk_uni_headers', 'hk_ai_cols', 'hk_ai_headers',
-  'hk_timer_presets', 'hk_timer_groups', 'hk_timer_alarms', 'hk_timer_sound', 'hk_timer_cycle', 'hk_roster_cols', 'hk_tab_order', 'hk_body_font', 'hk_uni_coltypes', 'hk_period_memos', 'hk_years'];
+  'hk_timer_presets', 'hk_timer_groups', 'hk_timer_alarms', 'hk_timer_sound', 'hk_timer_cycle', 'hk_roster_cols', 'hk_tab_order', 'hk_body_font', 'hk_uni_coltypes', 'hk_period_memos', 'hk_years', 'hk_subj_folders', 'hk_period_links'];
 
 /* ===== 📅 학년도 =====
  * hk_years 설정: { base: 2026, switch: { "2027": "2027-03-01" } }

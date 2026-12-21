@@ -245,6 +245,15 @@
     .t-pink   { --t1:#fff3f8; --t2:#ffe5ef; --tb:#f3aecb; --ts:rgba(220,80,140,.4);  --tc1:#e7609a; --tc2:#ff9cc4; --th:#c23c78; }
     /* 시간표 교시별 메모 (들여쓰기) */
     .sched-memo-wrap { display: flex; align-items: flex-start; gap: 6px; margin: -2px 0 2px 24px; }
+    .sched-memo-col { flex: 1; display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+    .sched-tools { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }
+    .st-btn { display: inline-flex; align-items: center; gap: 3px; padding: 3px 10px; border-radius: 999px; font: inherit; font-size: .8em; font-weight: 700; text-decoration: none; cursor: pointer; border: 1.5px solid #b9d7c6; background: #eafaf1; color: #1f7a4d; max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .st-btn:hover { filter: brightness(.96); }
+    .st-folder { border-color: #f0d27a; background: #fff6d8; color: #8a5a00; }
+    .st-add { border-style: dashed; background: transparent; color: #64748b; border-color: #cbd5e1; font-weight: 600; }
+    .st-link { display: inline-flex; align-items: center; gap: 1px; }
+    .st-mini { border: none; background: none; cursor: pointer; font-size: .75em; color: #94a3b8; padding: 2px 3px; }
+    .st-mini:hover { color: #ef4444; }
     .sched-memo-wrap::before { content: '└'; color: #8fb0e6; font-weight: 800; padding-top: 5px; }
     .sched-memo { flex: 1; min-height: 30px; height: 30px; resize: none; overflow: hidden; padding: 5px 10px; border: 1.5px dashed #b9cdf0; border-radius: 10px; background: rgba(255,255,255,.75); font: inherit; font-size: .85em; line-height: 1.4; outline: none; box-sizing: border-box; color: var(--ink); }
     .sched-memo:focus { border-style: solid; border-color: #5b8def; background: #fff; }
@@ -2092,7 +2101,7 @@
     }
 
     /* ===== 사용자 설정 ===== */
-    const SETTING_KEYS = ['hk_subj_colors', 'hk_theme_color', 'hk_theme_bg', 'hk_menu_title_color', 'hk_warehouse_url', 'hk_warehouse_links', 'hk_api_key', 'hk_uni_headers', 'hk_ai_cols', 'hk_ai_headers', 'hk_timer_presets', 'hk_timer_groups', 'hk_timer_alarms', 'hk_timer_sound', 'hk_timer_cycle', 'hk_roster_cols', 'hk_tab_order', 'hk_body_font', 'hk_uni_coltypes', 'hk_period_memos', 'hk_years'];
+    const SETTING_KEYS = ['hk_subj_colors', 'hk_theme_color', 'hk_theme_bg', 'hk_menu_title_color', 'hk_warehouse_url', 'hk_warehouse_links', 'hk_api_key', 'hk_uni_headers', 'hk_ai_cols', 'hk_ai_headers', 'hk_timer_presets', 'hk_timer_groups', 'hk_timer_alarms', 'hk_timer_sound', 'hk_timer_cycle', 'hk_roster_cols', 'hk_tab_order', 'hk_body_font', 'hk_uni_coltypes', 'hk_period_memos', 'hk_years', 'hk_subj_folders', 'hk_period_links'];
     const DEFAULT_MENU_TITLE_COLOR = '#54728f';
     function lsGet(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
     function lsSet(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
@@ -2786,7 +2795,7 @@
             <span class="sched-subj" style="background:${bg};">${escapeHtml(s.subject)}</span>
             <span class="sched-content">${escapeHtml(s.content || (data.todayScheduleSource === 'base' ? '기본시간표' : ''))}</span>
           </div>
-          <div class="sched-memo-wrap"><textarea class="sched-memo${memo.trim() ? ' has' : ''}" data-date="${memoDate}" data-p="${s.period}" rows="1" placeholder="📝 ${s.period}교시 메모 (준비물, 할 말 등)" oninput="periodMemoInput(this)" onblur="periodMemoFlush()">${escapeHtml(memo)}</textarea></div>`;
+          <div class="sched-memo-wrap"><div class="sched-memo-col">${schedToolsHtml(memoDate, s.period, s.subject)}<textarea class="sched-memo${memo.trim() ? ' has' : ''}" data-date="${memoDate}" data-p="${s.period}" rows="1" placeholder="📝 ${s.period}교시 메모 (준비물, 할 말 등)" oninput="periodMemoInput(this)" onblur="periodMemoFlush()">${escapeHtml(memo)}</textarea></div></div>`;
         }).join('');
         todayBox.querySelectorAll('.sched-memo').forEach(periodMemoGrow);
       }
@@ -2826,6 +2835,57 @@
       showStatus('📝 수업 메모 저장됨', 'green');
     }
     window.addEventListener('beforeunload', () => { try { periodMemoFlush(); } catch (e) {} });
+
+    // 📁 과목별 자료 폴더 (한 번 정하면 그 과목 시간마다 보임) · 🔗 교시별 링크 (그날 그 교시에만)
+    function jsonSetting(k) { try { return JSON.parse(getSetting(k, '{}')) || {}; } catch (e) { return {}; } }
+    function schedUrl(raw) {
+      let u = String(raw || '').trim(); if (!u) return '';
+      if (/^[a-zA-Z]:[\\/]|^\\\\|^file:/i.test(u)) { alert('⚠️ 내 컴퓨터 폴더 주소(C:\\…)는 인터넷 앱에서 열 수 없어요.\n구글 드라이브·원드라이브·네이버 MYBOX 같은 곳의 폴더에서 [링크 복사]한 주소를 넣어 주세요.'); return ''; }
+      if (!/^https?:\/\//i.test(u)) u = 'https://' + u;
+      try { new URL(u); } catch (e) { alert('⚠️ 주소가 올바르지 않아요.'); return ''; }
+      return u;
+    }
+    function schedToolsHtml(date, p, subj) {
+      const folders = jsonSetting('hk_subj_folders'), f = folders[subj];
+      const links = ((jsonSetting('hk_period_links')[date] || {})[p]) || [];
+      const sj = escapeHtml(JSON.stringify(String(subj || '')));
+      let h = '<div class="sched-tools">';
+      if (subj) h += f
+        ? `<a class="st-btn st-folder" href="${escapeHtml(f)}" target="_blank" rel="noopener" title="${escapeHtml(f)}">📁 ${escapeHtml(subj)} 자료 폴더</a><button type="button" class="st-mini" title="폴더 바꾸기·지우기" onclick='schedSetFolder(${sj})'>✏️</button>`
+        : `<button type="button" class="st-btn st-add" onclick='schedSetFolder(${sj})'>📁 ${escapeHtml(subj)} 폴더 지정</button>`;
+      links.forEach((l, i) => { h += `<span class="st-link"><a class="st-btn" href="${escapeHtml(l.u)}" target="_blank" rel="noopener" title="${escapeHtml(l.u)}">🔗 ${escapeHtml(l.t || schedHost(l.u))}</a><button type="button" class="st-mini" title="링크 지우기" onclick="schedDelLink('${date}','${p}',${i})">✖</button></span>`; });
+      h += `<button type="button" class="st-btn st-add" onclick="schedAddLink('${date}','${p}')">🔗 링크 추가</button></div>`;
+      return h;
+    }
+    function schedHost(u) { try { return new URL(u).hostname.replace(/^www\./, ''); } catch (e) { return '링크'; } }
+    function schedRerender() { try { periodMemoFlush(); } catch (e) {} if (typeof loadDailyDashboard === 'function') loadDailyDashboard(); }
+    function schedSetFolder(subj) {
+      const folders = jsonSetting('hk_subj_folders');
+      const v = prompt(`📁 '${subj}' 자료 폴더 주소를 넣어 주세요.\n(구글 드라이브 등에서 폴더 [링크 복사]한 주소. 한 번 정하면 ${subj} 시간마다 버튼이 보여요.)\n\n비우고 확인하면 폴더 지정을 지워요.`, folders[subj] || '');
+      if (v === null) return;
+      if (!v.trim()) delete folders[subj];
+      else { const u = schedUrl(v); if (!u) return; folders[subj] = u; }
+      setSetting('hk_subj_folders', JSON.stringify(folders));
+      showStatus(v.trim() ? `📁 ${subj} 폴더를 저장했어요.` : `📁 ${subj} 폴더 지정을 지웠어요.`, 'green');
+      schedRerender();
+    }
+    function schedAddLink(date, p) {
+      const v = prompt(`🔗 ${p}교시에 열 링크 주소를 넣어 주세요. (유튜브, 패들렛, 학습지 등)`, ''); if (v === null || !v.trim()) return;
+      const u = schedUrl(v); if (!u) return;
+      const t = prompt('버튼에 보일 이름 (비워 두면 사이트 이름)', '');
+      const map = jsonSetting('hk_period_links');
+      const day = map[date] = map[date] || {}; (day[p] = day[p] || []).push({ u, t: String(t || '').trim().slice(0, 30) });
+      const keys = Object.keys(map).sort(); // 설정 한 칸 크기 안으로: 오래된 날짜부터 정리
+      while (JSON.stringify(map).length > 35000 && keys.length > 1) delete map[keys.shift()];
+      setSetting('hk_period_links', JSON.stringify(map));
+      showStatus('🔗 링크를 저장했어요.', 'green'); schedRerender();
+    }
+    function schedDelLink(date, p, i) {
+      const map = jsonSetting('hk_period_links'); const arr = (map[date] || {})[p]; if (!arr || !arr[i]) return;
+      if (!confirm(`'${arr[i].t || schedHost(arr[i].u)}' 링크를 지울까요?`)) return;
+      arr.splice(i, 1); if (!arr.length) delete map[date][p]; if (!Object.keys(map[date]).length) delete map[date];
+      setSetting('hk_period_links', JSON.stringify(map)); schedRerender();
+    }
 
     function openDailyOverrideModal() {
       const dateStr = document.getElementById('dailyDate').value;
