@@ -2302,7 +2302,7 @@ function deleteUniversalRecord(id) {
  * ▶ 기존 Code.gs 맨 아래에 이 내용 전체를 붙여넣으세요. (기존 코드는 수정하지 않습니다)
  * ▶ 키 종류 자동 판별: 'sk-' 로 시작하면 OpenAI, 그 외(AIza...)는 Gemini
  * ========================================== */
-var AI_GEMINI_MODEL = 'gemini-2.5-flash';   // 모델명이 바뀌면 여기만 수정
+var AI_GEMINI_MODEL = 'gemini-3.8-flash';   // 실제 호출은 맨 아래 hkGemini_ (HK_GEMINI_MODELS 순서대로). 모델명이 바뀌면 그 목록을 수정
 var AI_OPENAI_MODEL = 'gpt-4o-mini';
 var SCAN_CATEGORIES = ['학교', '학년', '업무', '개인'];
 
@@ -3657,7 +3657,7 @@ function workOpenAi_(key, prompt, files) {
   return JSON.parse(res.getContentText()).choices[0].message.content;
 }
 
-/* ----- Gemini : 앞 모델이 없어졌으면(404) 다음 모델로 ----- */
+/* ----- Gemini : 앞 모델이 없어졌거나(404) 한도·혼잡(429·503)이면 다음 모델로 ----- */
 var HK_GEMINI_MODELS = ['gemini-3.5-flash-lite', 'gemini-3.8-flash'];
 function hkGemini_(key, parts, wantJson) {
   var res = null;
@@ -3667,7 +3667,7 @@ function hkGemini_(key, parts, wantJson) {
     res = UrlFetchApp.fetch('https://generativelanguage.googleapis.com/v1beta/models/' + HK_GEMINI_MODELS[i] + ':generateContent', {
       method: 'post', contentType: 'application/json', headers: { 'x-goog-api-key': key }, payload: JSON.stringify(payload), muteHttpExceptions: true
     });
-    if (res.getResponseCode() !== 404) break;
+    if ([404, 429, 503].indexOf(res.getResponseCode()) < 0) break;
   }
   if (res.getResponseCode() !== 200) throw aiHttpError_(res);
   var j = JSON.parse(res.getContentText());
